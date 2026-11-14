@@ -54,12 +54,12 @@
 #define LIMIT(x, a, b)        (x) = (x) < (a) ? (a) : (x) > (b) ? (b) : (x)
 #define DIVCEIL(n, d)        (((n) + ((d) - 1)) / (d))
 #define DEFAULT(a, b)        (a) = (a) ? (a) : (b)
-#define ATTRCMP(a, b)        (((a).mode != (b).mode) \
-                           || (a).fg   != (b).fg    \
+#define ATTRCMP(a, b)        (((a).mode != (b).mode)                           \
+                           || (a).fg   != (b).fg                               \
                            || (a).bg   != (b).bg)
 #define MODBIT(x, set, bit)    ((set) ? ((x) |= (bit)) : ((x) &= ~(bit)))
 
-#define ST_PIXEL_AT(PIXELS, NCOLS, ROW, COLUMN) \
+#define ST_PIXEL_AT(PIXELS, NCOLS, ROW, COLUMN)                                \
     ((PIXELS)[(ROW)*(NCOLS) + (COLUMN)])
 
 #define TRUECOLOR(r,g,b)    (1 << 24 | (r) << 16 | (g) << 8 | (b))
@@ -78,22 +78,22 @@
 #define ENUM_NAME GlyphAttribute
 #define ENUM_PREFIX_ ATTR_
 #define ENUM_BITFLAGS 1
-#define ENUM_FIELDS \
-    XX(ATTR_SET) \
-    XX(ATTR_BOLD)       \
-    XX(ATTR_FAINT)      \
-    XX(ATTR_ITALIC)     \
-    XX(ATTR_UNDERLINE)  \
-    XX(ATTR_BLINK)      \
-    XX(ATTR_REVERSE)    \
-    XX(ATTR_INVISIBLE)  \
-    XX(ATTR_STRUCK)     \
-    XX(ATTR_WRAP)       \
-    XX(ATTR_WIDE)       \
-    XX(ATTR_WDUMMY)     \
-    XX(ATTR_SELECTED)   \
-    XX(ATTR_BOXDRAW)    \
-    XX(ATTR_SIXEL)      \
+#define ENUM_FIELDS                                  \
+    XX(ATTR_SET)                                     \
+    XX(ATTR_BOLD)                                    \
+    XX(ATTR_FAINT)                                   \
+    XX(ATTR_ITALIC)                                  \
+    XX(ATTR_UNDERLINE)                               \
+    XX(ATTR_BLINK)                                   \
+    XX(ATTR_REVERSE)                                 \
+    XX(ATTR_INVISIBLE)                               \
+    XX(ATTR_STRUCK)                                  \
+    XX(ATTR_WRAP)                                    \
+    XX(ATTR_WIDE)                                    \
+    XX(ATTR_WDUMMY)                                  \
+    XX(ATTR_SELECTED)                                \
+    XX(ATTR_BOXDRAW)                                 \
+    XX(ATTR_SIXEL)                                   \
     XX(ATTR_BOLD_FAINT, ATTR_BOLD | ATTR_FAINT)
 #include "xenums.c"
 
@@ -111,16 +111,16 @@ enum SelectionType {
 #define ENUM_NAME TermMode
 #define ENUM_PREFIX_ TERM_MODE_
 #define ENUM_BITFLAGS 1
-#define ENUM_FIELDS            \
-    XX(TERM_MODE_WRAP)         \
-    XX(TERM_MODE_INSERT)       \
-    XX(TERM_MODE_ALTSCREEN)    \
-    XX(TERM_MODE_CRLF)         \
-    XX(TERM_MODE_ECHOO)        \
-    XX(TERM_MODE_PRINT)        \
-    XX(TERM_MODE_UTF8)         \
-    XX(TERM_MODE_SIXEL)        \
-    XX(TERM_MODE_SIXEL_CUR_RT) \
+#define ENUM_FIELDS                                  \
+    XX(TERM_MODE_WRAP)                               \
+    XX(TERM_MODE_INSERT)                             \
+    XX(TERM_MODE_ALTSCREEN)                          \
+    XX(TERM_MODE_CRLF)                               \
+    XX(TERM_MODE_ECHOO)                              \
+    XX(TERM_MODE_PRINT)                              \
+    XX(TERM_MODE_UTF8)                               \
+    XX(TERM_MODE_SIXEL)                              \
+    XX(TERM_MODE_SIXEL_CUR_RT)                       \
     XX(TERM_MODE_SIXEL_SDM)
 #include "xenums.c"
 
@@ -182,8 +182,8 @@ enum CursorMovement {
 #define ENUM_NAME CursorState
 #define ENUM_PREFIX_ CURSOR_
 #define ENUM_BITFLAGS 1
-#define ENUM_FIELDS       \
-    XX(CURSOR_WRAPNEXT)   \
+#define ENUM_FIELDS                                 \
+    XX(CURSOR_WRAPNEXT)                             \
     XX(CURSOR_ORIGIN)
 #include "xenums.c"
 
@@ -200,15 +200,15 @@ enum charset {
 #define ENUM_NAME EscapeState
 #define ENUM_PREFIX_ ESC_
 #define ENUM_BITFLAGS 1
-#define ENUM_FIELDS    \
-    XX(ESC_START)      \
-    XX(ESC_CSI)        \
-    XX(ESC_STR)        \
-    XX(ESC_ALTCHARSET) \
-    XX(ESC_STR_END)    \
-    XX(ESC_TEST)       \
-    XX(ESC_UTF8)       \
-    XX(ESC_SIXEL)      \
+#define ENUM_FIELDS                                 \
+    XX(ESC_START)                                   \
+    XX(ESC_CSI)                                     \
+    XX(ESC_STR)                                     \
+    XX(ESC_ALTCHARSET)                              \
+    XX(ESC_STR_END)                                 \
+    XX(ESC_TEST)                                    \
+    XX(ESC_UTF8)                                    \
+    XX(ESC_SIXEL)                                   \
     XX(ESC_DCS)
 #include "xenums.c"
 
@@ -262,28 +262,28 @@ typedef struct StFont {
 #define ENUM_NAME WinMode
 #define ENUM_PREFIX_ WIN_MODE_
 #define ENUM_BITFLAGS 1
-#define ENUM_FIELDS \
-    XX(WIN_MODE_VISIBLE) \
-    XX(WIN_MODE_FOCUSED) \
-    XX(WIN_MODE_APPKEYPAD) \
-    XX(WIN_MODE_MOUSEBTN) \
-    XX(WIN_MODE_MOUSEMOTION) \
-    XX(WIN_MODE_REVERSE) \
-    XX(WIN_MODE_KBDLOCK) \
-    XX(WIN_MODE_HIDE) \
-    XX(WIN_MODE_APPCURSOR) \
-    XX(WIN_MODE_MOUSESGR) \
-    XX(WIN_MODE_8BIT) \
-    XX(WIN_MODE_BLINK) \
-    XX(WIN_MODE_FBLINK) \
-    XX(WIN_MODE_FOCUS) \
-    XX(WIN_MODE_MOUSEX10) \
-    XX(WIN_MODE_MOUSEMANY) \
-    XX(WIN_MODE_BRCKTPASTE) \
-    XX(WIN_MODE_NUMLOCK) \
-    XX(WIN_MODE_MOUSE, WIN_MODE_MOUSEBTN    \
-            |WIN_MODE_MOUSEMOTION \
-            |WIN_MODE_MOUSEX10    \
+#define ENUM_FIELDS                              \
+    XX(WIN_MODE_VISIBLE)                         \
+    XX(WIN_MODE_FOCUSED)                         \
+    XX(WIN_MODE_APPKEYPAD)                       \
+    XX(WIN_MODE_MOUSEBTN)                        \
+    XX(WIN_MODE_MOUSEMOTION)                     \
+    XX(WIN_MODE_REVERSE)                         \
+    XX(WIN_MODE_KBDLOCK)                         \
+    XX(WIN_MODE_HIDE)                            \
+    XX(WIN_MODE_APPCURSOR)                       \
+    XX(WIN_MODE_MOUSESGR)                        \
+    XX(WIN_MODE_8BIT)                            \
+    XX(WIN_MODE_BLINK)                           \
+    XX(WIN_MODE_FBLINK)                          \
+    XX(WIN_MODE_FOCUS)                           \
+    XX(WIN_MODE_MOUSEX10)                        \
+    XX(WIN_MODE_MOUSEMANY)                       \
+    XX(WIN_MODE_BRCKTPASTE)                      \
+    XX(WIN_MODE_NUMLOCK)                         \
+    XX(WIN_MODE_MOUSE, WIN_MODE_MOUSEBTN         \
+            |WIN_MODE_MOUSEMOTION                \
+            |WIN_MODE_MOUSEX10                   \
             |WIN_MODE_MOUSEMANY)
 #include "xenums.c"
 
