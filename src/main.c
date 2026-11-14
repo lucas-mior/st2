@@ -164,8 +164,8 @@ run:
 
         x_load_spare_fonts();
 
-        x_window.color_map =
-            XCreateColormap(x_window.display, parent, x_window.visual, None);
+        x_window.color_map = XCreateColormap(x_window.display, parent,
+                                             x_window.visual, None);
         x_load_colors();
 
         /* adjust fixed window geometry */
@@ -176,12 +176,12 @@ run:
         if (x_window.geo_mask & XNegative) {
             x_window.left_offset +=
                 DisplayWidth(x_window.display, x_window.screen)
-                                    - term_window.w - 2;
+                - term_window.w - 2;
         }
         if (x_window.geo_mask & YNegative) {
             x_window.top_offset +=
                 DisplayHeight(x_window.display, x_window.screen)
-                                   - term_window.h - 2;
+                - term_window.h - 2;
         }
 
         /* Events */
@@ -277,12 +277,12 @@ run:
         }
 
         x_window.xembed = XInternAtom(x_window.display, "_XEMBED", False);
-        x_window.wm_delete_win =
-            XInternAtom(x_window.display, "WM_DELETE_WINDOW", False);
-        x_window.net_wm_name =
-            XInternAtom(x_window.display, "_NET_WM_NAME", False);
-        x_window.net_wm_iconname =
-            XInternAtom(x_window.display, "_NET_WM_ICON_NAME", False);
+        x_window.wm_delete_win = XInternAtom(x_window.display,
+                                             "WM_DELETE_WINDOW", False);
+        x_window.net_wm_name = XInternAtom(x_window.display,
+                                           "_NET_WM_NAME", False);
+        x_window.net_wm_iconname = XInternAtom(x_window.display,
+                                               "_NET_WM_ICON_NAME", False);
         XSetWMProtocols(x_window.display, x_window.win, &x_window.wm_delete_win,
                         1);
 

@@ -665,8 +665,8 @@ main(void) {
         }
 
         x_window.xembed = XInternAtom(x_window.display, "_XEMBED", False);
-        x_window.wm_delete_win =
-            XInternAtom(x_window.display, "WM_DELETE_WINDOW", False);
+        x_window.wm_delete_win = XInternAtom(x_window.display,
+                                             "WM_DELETE_WINDOW", False);
     }
 
     {
