@@ -87,7 +87,7 @@ test_verify_viewport_line(int32 screen_y, char *expected_text) {
               current_test_name, screen_y);
         error("  Expected: '%s'\n", expected_text);
         error("  Actual:   '%s'\n", buffer);
-        assert(false);
+        ASSERT(false);
     }
 
     return;
@@ -103,7 +103,7 @@ test_verify_dump(char *expected_text) {
     if (!tmp) {
         error("[%s] Failed to create temporary file for dump test\n",
               current_test_name);
-        assert(false);
+        ASSERT(false);
     }
 
     fd = fileno(tmp);
@@ -111,7 +111,7 @@ test_verify_dump(char *expected_text) {
 
     if (lseek(fd, 0, SEEK_SET) < 0) {
         error("[%s] Failed to rewind dump fd\n", current_test_name);
-        assert(false);
+        ASSERT(false);
     }
 
     read_bytes = read(fd, buffer, SIZEOF(buffer) - 1);
@@ -126,7 +126,7 @@ test_verify_dump(char *expected_text) {
         error("[%s] Dump to FD mismatch:\n", current_test_name);
         error("  Expected: '%s'\n", expected_text);
         error("  Actual:   '%s'\n", buffer);
-        assert(false);
+        ASSERT(false);
     }
 
     return;
@@ -146,7 +146,7 @@ test_verify_editor_dump(char *expected_text,
     if (!tmp) {
         error("[%s] Failed to create temporary file for editor test\n",
               current_test_name);
-        assert(false);
+        ASSERT(false);
     }
 
     fd = fileno(tmp);
@@ -154,7 +154,7 @@ test_verify_editor_dump(char *expected_text,
 
     if (lseek(fd, 0, SEEK_SET) < 0) {
         error("[%s] Failed to rewind dump fd\n", current_test_name);
-        assert(false);
+        ASSERT(false);
     }
 
     read_bytes = read(fd, buffer, SIZEOF(buffer) - 1);
@@ -169,14 +169,14 @@ test_verify_editor_dump(char *expected_text,
         error("[%s] Editor Dump mismatch:\n", current_test_name);
         error("  Expected: [%d]'%s'\n", expected_len, expected_text);
         error("  Actual:   [%zd]'%s'\n", read_bytes, buffer);
-        assert(false);
+        ASSERT(false);
     }
 
     if (out_row != expected_row || out_col != expected_col) {
         error("[%s] Editor Cursor mismatch:\n", current_test_name);
         error("  Expected: (row %d, col %d)\n", expected_row, expected_col);
         error("  Actual:   (row %d, col %d)\n", out_row, out_col);
-        assert(false);
+        ASSERT(false);
     }
 
     return;
@@ -233,7 +233,7 @@ test_verify_state(int32 expected_count,
         error("[%s] Total lines mismatch.\n", current_test_name);
         error("Expected: %d, Actual: %d (Hist: %d, Rows: %d)\n",
               expected_count, total_lines, active_hist, term.nrows);
-        assert(false);
+        ASSERT(false);
     }
 
     if (expected_cx >= 0 && expected_cy >= 0) {
@@ -241,7 +241,7 @@ test_verify_state(int32 expected_count,
             error("[%s] Cursor mismatch.\n", current_test_name);
             error("Expected: (%d, %d), Actual: (%d, %d)\n",
                   expected_cx, expected_cy, term.cursor.x, term.cursor.y);
-            assert(false);
+            ASSERT(false);
         }
     }
 
@@ -284,7 +284,7 @@ test_verify_state(int32 expected_count,
                   current_test_name, idx, is_hist);
             error("  Expected: '%s'\n", expected_texts[idx]);
             error("  Actual:   '%s'\n", buffer);
-            assert(false);
+            ASSERT(false);
         }
 
         if (expected_wraps[idx] != actual_wrap) {
@@ -292,7 +292,7 @@ test_verify_state(int32 expected_count,
                   current_test_name, idx);
             error("  Expected: %d, Actual: %d\n",
                   expected_wraps[idx], actual_wrap);
-            assert(false);
+            ASSERT(false);
         }
     }
 
@@ -384,7 +384,7 @@ main(void) {
     if (term.scrolled_up != 1) {
         error("[%s] Viewport scroll mismatch. Expected: 1, Actual: %d\n",
               current_test_name, term.scrolled_up);
-        assert(false);
+        ASSERT(false);
     }
 
     current_test_name = "Scenario K: Inline Image Translation";
@@ -415,7 +415,7 @@ main(void) {
         if (term.images->y != 7) {
             error("[%s] Image coordinate mismatch.\n", current_test_name);
             error("Expected: 7, Actual: %d\n", term.images->y);
-            assert(false);
+            ASSERT(false);
         }
     }
 
@@ -503,7 +503,7 @@ main(void) {
         if (MEMMEM(buf, strlen32(buf), "IMAGE_ANCH") == NULL) {
             error("[%s] Image sync failed. Found: %s\n",
                   current_test_name, buf);
-            assert(false);
+            ASSERT(false);
         }
     }
 
@@ -539,7 +539,7 @@ main(void) {
         if (!STREQUAL(n_buf, 6, "ANCHOR")) {
             error("[%s] Image sync failed. Expected 'ANCHOR', Found '%s'\n",
                   current_test_name, n_buf);
-            assert(false);
+            ASSERT(false);
         }
     }
 
@@ -557,7 +557,7 @@ main(void) {
     if (term.scrolled_up != 0) {
         error("[%s] Viewport scrolled incorrectly.\n", current_test_name);
         error("Expected 0, Actual: %d\n", term.scrolled_up);
-        assert(false);
+        ASSERT(false);
     }
     {
         int32 target_y = term.cursor.y;
@@ -567,7 +567,7 @@ main(void) {
         if (MEMMEM(c_buf, strlen32(c_buf), "OT_HERE") == NULL) {
             error("[%s] Cursor line content mismatch. Found: '%s'\n",
                   current_test_name, c_buf);
-            assert(false);
+            ASSERT(false);
         }
     }
 
@@ -663,7 +663,7 @@ main(void) {
             error("Actual:   cw=%d, ch=%d, w=%d, h=%d\n",
                   term.images->cw, term.images->ch,
                   term.images->width, term.images->height);
-            assert(false);
+            ASSERT(false);
         }
 
         /* Simulate a user resetting the zoom */
@@ -675,7 +675,7 @@ main(void) {
             term.images->width != 100 || term.images->height != 200) {
             error("[%s] Image attributes mutated unexpectedly "
                   "after zoom reset.\n", current_test_name);
-            assert(false);
+            ASSERT(false);
         }
     }
 
@@ -710,7 +710,7 @@ main(void) {
         error("[%s] Cursor shifted downwards after clear and resize.\n",
               current_test_name);
         error("Expected Y=0, Actual Y=%d\n", term.cursor.y);
-        assert(false);
+        ASSERT(false);
     }
 
     /* Row 0 should be the prompt, Row 1 should be completely empty */
