@@ -998,27 +998,31 @@ string_handle(void) {
                 }
                 for (ImageList *image = term.images; image; image = next_im) {
                     next_im = image->next;
-                    if (image->y >= y1_im && image->y < y2_im) {
-                        y_line = image->y - scr_offset;
-                        if (y_line >= 0 && y_line < term.nrows
-                            && term.dirts[y_line]) {
-                            StGlyph *line_ptr = term.lines[y_line];
-                            j = MIN(image->x + image->cols, term.ncols);
-                            for (i_idx = image->x; i_idx < j; i_idx += 1) {
-                                if (line_ptr[i_idx].mode & ATTR_SIXEL) {
-                                    break;
-                                }
-                            }
-                            if (i_idx == j) {
-                                sixel_image_delete(image);
-                                continue;
-                            }
+                    if (image->y < y1_im || image->y >= y2_im) {
+                        tail = image;
+                        continue;
+                    }
+                    y_line = image->y - scr_offset;
+                    if (image->x >= x1_im && image->x + image->cols <= x2_im
+                        && !transparents[image->y - y1_im]) {
+                        sixel_image_delete(image);
+                        continue;
+                    }
+                    if (y_line < 0 || y_line >= term.nrows
+                        || !term.dirts[y_line]) {
+                        tail = image;
+                        continue;
+                    }
+                    StGlyph *line_ptr = term.lines[y_line];
+                    j = MIN(image->x + image->cols, term.ncols);
+                    for (i_idx = image->x; i_idx < j; i_idx += 1) {
+                        if (line_ptr[i_idx].mode & ATTR_SIXEL) {
+                            break;
                         }
-                        if (image->x >= x1_im && image->x + image->cols <= x2_im
-                            && !transparents[image->y - y1_im]) {
-                            sixel_image_delete(image);
-                            continue;
-                        }
+                    }
+                    if (i_idx == j) {
+                        sixel_image_delete(image);
+                        continue;
                     }
                     tail = image;
                 }
@@ -1621,54 +1625,44 @@ check_control_code:
             term.last_char = 0;
         }
         return;
-    } else {
-        if (term.esc & ESC_START) {
-            if (term.esc & ESC_CSI) {
+    }
+    if (term.esc & ESC_START) {
+        if (term.esc & ESC_CSI) {
+            csi_escape_seq.buffer[csi_escape_seq.len] = (char)u;
+            csi_escape_seq.len += 1;
+            if (BETWEEN(u, 0x40, 0x7E)
+                || csi_escape_seq.len >=
+                   SIZEOF(csi_escape_seq.buffer) - 1) {
+                term.esc = 0;
+                control_seq_intro_parse();
+                control_seq_intro_handle();
+            }
+            return;
+        }
+        if (term.esc & ESC_DCS) {
+            if (csi_escape_seq.len < SIZEOF(csi_escape_seq.buffer) - 1) {
                 csi_escape_seq.buffer[csi_escape_seq.len] = (char)u;
                 csi_escape_seq.len += 1;
                 if (BETWEEN(u, 0x40, 0x7E)
                     || csi_escape_seq.len >=
                        SIZEOF(csi_escape_seq.buffer) - 1) {
-                    term.esc = 0;
                     control_seq_intro_parse();
-                    control_seq_intro_handle();
-                }
-                return;
-            } else {
-                if (term.esc & ESC_DCS) {
-                    if (csi_escape_seq.len
-                        < SIZEOF(csi_escape_seq.buffer) - 1) {
-                        csi_escape_seq.buffer[csi_escape_seq.len] = (char)u;
-                        csi_escape_seq.len += 1;
-                        if (BETWEEN(u, 0x40, 0x7E)
-                            || csi_escape_seq.len >=
-                               SIZEOF(csi_escape_seq.buffer) - 1) {
-                            control_seq_intro_parse();
-                            dcs_handle();
-                        }
-                    }
-                    return;
-                } else {
-                    if (term.esc & ESC_UTF8) {
-                        term_def_utf8((char)u);
-                    } else {
-                        if (term.esc & ESC_ALTCHARSET) {
-                            term_def_tran((char)u);
-                        } else {
-                            if (term.esc & ESC_TEST) {
-                                term_dec_test((char)u);
-                            } else {
-                                if (!esc_handle((uchar)u)) {
-                                    return;
-                                }
-                            }
-                        }
-                    }
+                    dcs_handle();
                 }
             }
-            term.esc = 0;
             return;
         }
+        if (term.esc & ESC_UTF8) {
+            term_def_utf8((char)u);
+        } else if (term.esc & ESC_ALTCHARSET) {
+            term_def_tran((char)u);
+        } else if (term.esc & ESC_TEST) {
+            term_dec_test((char)u);
+        } else if (!esc_handle((uchar)u)) {
+            return;
+        }
+        term.esc = 0;
+        return;
     }
 
     if (term.cursor.x != expected_cursor_x

@@ -360,9 +360,13 @@ sixel_parser_finalize(SixelState *sixel_state, ImageList **new_images,
 static int32
 sixel_parser_parse(SixelState *sixel_state, uchar *p, int32 len) {
     SixelImage *sixel_image = &sixel_state->image;
+    uint16 *data;
     int32 n = 0;
     int32 sx;
     int32 sy;
+    int32 bits;
+    int32 width;
+    int32 color_index;
     uchar *p0 = p;
     uchar *p2 = p + len;
 
@@ -414,139 +418,142 @@ sixel_parser_parse(SixelState *sixel_state, uchar *p, int32 len) {
                 p += 1;
                 break;
             default:
-                if (*p >= '?' && *p <= '~') { /* sixel characters */
-                    if ((sixel_image->width
-                         < (sixel_state->pos_x + sixel_state->repeat_count)
-                         && sixel_image->width < DECSIXEL_WIDTH_MAX)
-                        || (sixel_image->height < (sixel_state->pos_y + 6)
-                            && sixel_image->height < DECSIXEL_HEIGHT_MAX)) {
-                        sx = sixel_image->width*2;
-                        sy = sixel_image->height*2;
-
-                        /* Fix infinite loop risk from integer overflow */
-                        while ((sx < (sixel_state->pos_x
-                                      + sixel_state->repeat_count)
-                                && sx < DECSIXEL_WIDTH_MAX)
-                               || (sy < (sixel_state->pos_y + 6)
-                                   && sy < DECSIXEL_HEIGHT_MAX)) {
-                            if (sx < (sixel_state->pos_x
-                                      + sixel_state->repeat_count)
-                                && sx < DECSIXEL_WIDTH_MAX) {
-                                int64 next_sx = sx*2;
-                                if (next_sx > DECSIXEL_WIDTH_MAX) {
-                                    sx = DECSIXEL_WIDTH_MAX;
-                                } else {
-                                    sx = (int32)next_sx;
-                                }
-                            }
-                            if (sy < (sixel_state->pos_y + 6)
-                                && sy < DECSIXEL_HEIGHT_MAX) {
-                                int64 next_sy = sy*2;
-                                if (next_sy > DECSIXEL_HEIGHT_MAX) {
-                                    sy = DECSIXEL_HEIGHT_MAX;
-                                } else {
-                                    sy = (int32)next_sy;
-                                }
-                            }
-                        }
-
-                        sx = MIN(sx, DECSIXEL_WIDTH_MAX);
-                        sy = MIN(sy, DECSIXEL_HEIGHT_MAX);
-
-                        if (sixel_image_buffer_resize(sixel_image, sx,
-                                                      sy) < 0) {
-                            error("Error in sixel_image_buffer_resize.\n");
-                            sixel_state->state = PARSE_STATE_ERROR;
-                            p += 1;
-                            break;
-                        }
-                    }
-
-                    if (sixel_state->color_index > sixel_image->ncolors) {
-                        sixel_image->ncolors = sixel_state->color_index;
-                    }
-
-                    if (sixel_state->pos_x + sixel_state->repeat_count
-                        > sixel_image->width) {
-                        sixel_state->repeat_count = sixel_image->width
-                                                    - sixel_state->pos_x;
-                    }
-
-                    if ((sixel_state->repeat_count > 0)
-                        && (sixel_state->pos_y + 5 < sixel_image->height)) {
-                        int32 bits = *p - '?';
-                        if (bits != 0) {
-                            uint16 *data =
-                                sixel_image->data
-                                + sixel_image->width*sixel_state->pos_y
-                                + sixel_state->pos_x;
-                            int32 width = sixel_image->width;
-                            int32 color_index = sixel_state->color_index;
-                            if (sixel_state->repeat_count <= 1) {
-                                if (bits & 0x01) {
-                                    *data = (uint16)color_index;
-                                    n = 0;
-                                }
-                                data += width;
-                                if (bits & 0x02) {
-                                    *data = (uint16)color_index;
-                                    n = 1;
-                                }
-                                data += width;
-                                if (bits & 0x04) {
-                                    *data = (uint16)color_index;
-                                    n = 2;
-                                }
-                                data += width;
-                                if (bits & 0x08) {
-                                    *data = (uint16)color_index;
-                                    n = 3;
-                                }
-                                data += width;
-                                if (bits & 0x10) {
-                                    *data = (uint16)color_index;
-                                    n = 4;
-                                }
-                                if (bits & 0x20) {
-                                    data[width] = (uint16)color_index;
-                                    n = 5;
-                                }
-                                if (sixel_state->max_x < sixel_state->pos_x) {
-                                    sixel_state->max_x = sixel_state->pos_x;
-                                }
-                            } else {
-                                /* sixel_state->repeat_count > 1 */
-                                for (int32 i = 0; bits;
-                                     bits >>= 1, i += 1, data += width) {
-                                    if (bits & 1) {
-                                        data[0] = (uint16)color_index;
-                                        data[1] = (uint16)color_index;
-                                        for (int32 x_pos = 2;
-                                             x_pos < sixel_state->repeat_count;
-                                             x_pos += 1) {
-                                            data[x_pos] = (uint16)color_index;
-                                        }
-                                        n = i;
-                                    }
-                                }
-                                if (sixel_state->max_x
-                                    < (sixel_state->pos_x
-                                        + sixel_state->repeat_count - 1)) {
-                                    sixel_state->max_x =
-                                        sixel_state->pos_x
-                                        + sixel_state->repeat_count - 1;
-                                }
-                            }
-                            if (sixel_state->max_y < (sixel_state->pos_y + n)) {
-                                sixel_state->max_y = sixel_state->pos_y + n;
-                            }
-                        }
-                    }
-                    if (sixel_state->repeat_count > 0) {
-                        sixel_state->pos_x += sixel_state->repeat_count;
-                    }
-                    sixel_state->repeat_count = 1;
+                if (*p < '?' || *p > '~') {
+                    p += 1;
+                    break;
                 }
+                /* sixel characters */
+                if ((sixel_image->width
+                     >= (sixel_state->pos_x + sixel_state->repeat_count)
+                     || sixel_image->width >= DECSIXEL_WIDTH_MAX)
+                    && (sixel_image->height >= (sixel_state->pos_y + 6)
+                        || sixel_image->height >= DECSIXEL_HEIGHT_MAX)) {
+                    goto sixel_resized;
+                }
+                sx = sixel_image->width*2;
+                sy = sixel_image->height*2;
+
+                /* Fix infinite loop risk from integer overflow */
+                while ((sx < (sixel_state->pos_x
+                              + sixel_state->repeat_count)
+                        && sx < DECSIXEL_WIDTH_MAX)
+                       || (sy < (sixel_state->pos_y + 6)
+                           && sy < DECSIXEL_HEIGHT_MAX)) {
+                    if (sx < (sixel_state->pos_x
+                              + sixel_state->repeat_count)
+                        && sx < DECSIXEL_WIDTH_MAX) {
+                        int64 next_sx = sx*2;
+                        if (next_sx > DECSIXEL_WIDTH_MAX) {
+                            sx = DECSIXEL_WIDTH_MAX;
+                        } else {
+                            sx = (int32)next_sx;
+                        }
+                    }
+                    if (sy < (sixel_state->pos_y + 6)
+                        && sy < DECSIXEL_HEIGHT_MAX) {
+                        int64 next_sy = sy*2;
+                        if (next_sy > DECSIXEL_HEIGHT_MAX) {
+                            sy = DECSIXEL_HEIGHT_MAX;
+                        } else {
+                            sy = (int32)next_sy;
+                        }
+                    }
+                }
+
+                sx = MIN(sx, DECSIXEL_WIDTH_MAX);
+                sy = MIN(sy, DECSIXEL_HEIGHT_MAX);
+
+                if (sixel_image_buffer_resize(sixel_image, sx, sy) < 0) {
+                    error("Error in sixel_image_buffer_resize.\n");
+                    sixel_state->state = PARSE_STATE_ERROR;
+                    p += 1;
+                    break;
+                }
+
+sixel_resized:
+                if (sixel_state->color_index > sixel_image->ncolors) {
+                    sixel_image->ncolors = sixel_state->color_index;
+                }
+
+                if (sixel_state->pos_x + sixel_state->repeat_count
+                    > sixel_image->width) {
+                    sixel_state->repeat_count = sixel_image->width
+                                                - sixel_state->pos_x;
+                }
+
+                if (sixel_state->repeat_count <= 0
+                    || sixel_state->pos_y + 5 >= sixel_image->height) {
+                    goto sixel_drawn;
+                }
+                bits = *p - '?';
+                if (bits == 0) {
+                    goto sixel_drawn;
+                }
+                data = sixel_image->data
+                       + sixel_image->width*sixel_state->pos_y
+                       + sixel_state->pos_x;
+                width = sixel_image->width;
+                color_index = sixel_state->color_index;
+                if (sixel_state->repeat_count <= 1) {
+                    if (bits & 0x01) {
+                        *data = (uint16)color_index;
+                        n = 0;
+                    }
+                    data += width;
+                    if (bits & 0x02) {
+                        *data = (uint16)color_index;
+                        n = 1;
+                    }
+                    data += width;
+                    if (bits & 0x04) {
+                        *data = (uint16)color_index;
+                        n = 2;
+                    }
+                    data += width;
+                    if (bits & 0x08) {
+                        *data = (uint16)color_index;
+                        n = 3;
+                    }
+                    data += width;
+                    if (bits & 0x10) {
+                        *data = (uint16)color_index;
+                        n = 4;
+                    }
+                    if (bits & 0x20) {
+                        data[width] = (uint16)color_index;
+                        n = 5;
+                    }
+                    if (sixel_state->max_x < sixel_state->pos_x) {
+                        sixel_state->max_x = sixel_state->pos_x;
+                    }
+                } else {
+                    /* sixel_state->repeat_count > 1 */
+                    for (int32 i = 0; bits; bits >>= 1, i += 1, data += width) {
+                        if (!(bits & 1)) {
+                            continue;
+                        }
+                        for (int32 x_pos = 0;
+                             x_pos < sixel_state->repeat_count;
+                             x_pos += 1) {
+                            data[x_pos] = (uint16)color_index;
+                        }
+                        n = i;
+                    }
+                    if (sixel_state->max_x
+                        < (sixel_state->pos_x
+                            + sixel_state->repeat_count - 1)) {
+                        sixel_state->max_x = sixel_state->pos_x
+                                             + sixel_state->repeat_count - 1;
+                    }
+                }
+                if (sixel_state->max_y < (sixel_state->pos_y + n)) {
+                    sixel_state->max_y = sixel_state->pos_y + n;
+                }
+sixel_drawn:
+                if (sixel_state->repeat_count > 0) {
+                    sixel_state->pos_x += sixel_state->repeat_count;
+                }
+                sixel_state->repeat_count = 1;
                 p += 1;
                 break;
             }
