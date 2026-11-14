@@ -19,13 +19,13 @@
 
 static uint32 hls2rgb(uint32 hue, uint32 lum, uint32 sat);
 
-#define SIXEL_RGB(r, g, b) \
+#define SIXEL_RGB(r, g, b)                                                   \
     ((255u << 24) + (((uint32)r) << 16) + (((uint32)g) << 8) +  ((uint32)b))
-#define SIXEL_PALVAL(n, a, m)  \
+#define SIXEL_PALVAL(n, a, m)                                                \
     (((n)*(a) + ((m) / 2)) / (m))
-#define SIXEL_XRGB(r, g, b) \
-    SIXEL_RGB(SIXEL_PALVAL(r, 255, 100), \
-              SIXEL_PALVAL(g, 255, 100), \
+#define SIXEL_XRGB(r, g, b)                                                  \
+    SIXEL_RGB(SIXEL_PALVAL(r, 255, 100),                                     \
+              SIXEL_PALVAL(g, 255, 100),                                     \
               SIXEL_PALVAL(b, 255, 100))
 
 static uint32 sixel_default_color_table[] = {
