@@ -823,13 +823,8 @@ user_url_select(union Arg *arg) {
     char winid[32];
     char *argv[32];
     int32 argc = 0;
-    char *mode;
 
-    if (arg->i == 'c') {
-        mode = "c";
-    } else {
-        mode = "o";
-    }
+    (void)arg;
 
     SNPRINTF(winid, "%llu", (ullong)x_window.win);
 
@@ -838,7 +833,6 @@ user_url_select(union Arg *arg) {
     argv[argc++] = (char *)st_copy_url;
     argv[argc++] = "st2-copy-url";
     argv[argc++] = winid;
-    argv[argc++] = mode;
     argv[argc++] = NULL;
 
     (void)st_copy_url_len;

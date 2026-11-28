@@ -31,17 +31,11 @@ urls=$(grep -aEio "$urlregex" | awk '
 
 [ -n "$urls" ] || exit 1
 
-case ${2:-o} in
-    c) prompt='Copy which URL?' ;;
-    o) prompt='Follow which URL?' ;;
-    *) exit 1 ;;
-esac
-
-chosen=$(printf '%s\n' "$urls" | dmenu -w "$1" -i -p "$prompt" -l 10) || exit 0
+chosen=$(printf '%s\n' "$urls" | dmenu -w "$1" -i -p 'Follow which url?' -l 10) || exit 0
 [ -n "$chosen" ] || exit 0
 printf '%s\n' "$urls" | grep -Fxq -- "$chosen" || exit 1
-printf '%s' "$chosen" | xclip -selection clipboard || exit 1
 
-if [ "${2:-o}" = o ]; then
-    setsid xdg-open "$chosen" </dev/null >/dev/null 2>&1 &
-fi
+status=0
+printf '%s' "$chosen" | xclip -selection clipboard || status=$?
+setsid xdg-open "$chosen" </dev/null >/dev/null 2>&1 &
+exit "$status"

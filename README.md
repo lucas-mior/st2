@@ -16,7 +16,6 @@ Terminal emulator for X based on simple terminal
 ## Copying command output and URLs
 - `Alt+c`: select a previous command and copy its command line and output.
 - `Alt+u`: select a URL, copy it, and open it in the default application.
-- `Alt+Shift+u`: select and copy a URL without opening it.
 
 These shortcuts search the retained normal-screen history (up to 6000 physical
 rows) and current screen, or only the current screen in alternate-screen mode.

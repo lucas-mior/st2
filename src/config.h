@@ -408,7 +408,6 @@ static Shortcut CONF_KEYBOARD_SHORTCUTS[] = {
   { Mod1Mask,              XK_Escape,     user_vim_select,      {.i = 0} },
   { Mod1Mask,              XK_c,          user_copy_output,     {.i = 0} },
   { Mod1Mask,              XK_u,          user_url_select,      {.i = 0} },
-  { Mod1Mask|ShiftMask,    XK_U,          user_url_select,      {.i = 'c'} },
   { ControlMask|ShiftMask, XK_T,          user_toggle_colorscheme, {.i = 0} },
   { Mod1Mask,              XK_plus,       user_zoom,            {.f = +2} },
   { Mod1Mask,              XK_underscore, user_zoom,            {.f = -2} },
