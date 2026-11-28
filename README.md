@@ -13,6 +13,18 @@ Terminal emulator for X based on simple terminal
   * vim select (which uses vim so it stays in sync with your vim configuration)
   * others
 
+## Copying command output and URLs
+- `Alt+c`: select a previous command and copy its command line and output.
+- `Alt+u`: select a URL, copy it, and open it in the default application.
+- `Alt+Shift+u`: select and copy a URL without opening it.
+
+These shortcuts search the retained normal-screen history (up to 6000 physical
+rows) and current screen, or only the current screen in alternate-screen mode.
+Soft-wrapped rows are joined and interior blank lines are preserved. The command
+picker assumes a stable first whitespace-delimited prompt token and a current
+shell prompt as the last nonblank line. It cannot reliably identify command
+boundaries for arbitrary prompts or while commands are still running.
+
 ## Installation
 ```sh
 git clone https://github.com/lucas-mior/st2

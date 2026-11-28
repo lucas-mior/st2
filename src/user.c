@@ -694,96 +694,101 @@ user_vim_select(union Arg *arg) {
     return;
 }
 
-static void
-dump_terminal_to_fd(int32 fd) {
-    int32 newline = 0;
-    void (*oldsigpipe)(int32) = signal(SIGPIPE, SIG_IGN);
+static bool
+dump_terminal_to_file(FILE *file) {
+    int32 first = term_mode_is_set(TERM_MODE_ALTSCREEN) ? 0 : -term.n_hist;
+    int32 last = term.nrows - 1;
 
-    for (int32 n = 0; n <= (HISTORY_SIZE + 2); n += 1) {
-        StGlyph *line = term_line_hist(n);
-        StGlyph *end;
-        char buffer[UTF_SIZ];
-        int32 i_hist = term.ncols;
-        int32 last_pos;
+    while (first <= last && term_line_len(term_line_abs(first)) == 0) {
+        first += 1;
+    }
+    while (last >= first && term_line_len(term_line_abs(last)) == 0) {
+        last -= 1;
+    }
 
-        if (term_line_hist(n)[i_hist - 1].mode & ATTR_WRAP) {
-            last_pos = i_hist - 1;
-        } else {
-            while ((i_hist > 0) && term_line_hist(n)[i_hist - 1].rune == ' ') {
-                i_hist -= 1;
+    for (int32 y = first; y <= last; y += 1) {
+        StGlyph *line = term_line_abs(y);
+        int32 len = term_line_len(line);
+
+        for (int32 x = 0; x < len; x += 1) {
+            StGlyph *glyph = &line[x];
+            uint32 *runes = &glyph->rune;
+            int32 nrunes = 1;
+
+            if (glyph->mode & ATTR_WDUMMY) {
+                continue;
             }
-            last_pos = i_hist - 1;
-        }
+            if (glyph->rune & MULTI_CODE_POINT_FLAG) {
+                uint32 index = glyph->rune & ~MULTI_CODE_POINT_FLAG;
+                runes = string_pool[index].runes;
+                nrunes = string_pool[index].len;
+            }
+            for (int32 i = 0; i < nrunes; i += 1) {
+                char buffer[UTF_SIZ];
+                int32 size = utf8_encode_raw(runes[i], buffer);
 
-        if (last_pos < 0) {
-            continue;
-        }
-
-        end = &line[last_pos + 1];
-        while (line < end) {
-            if (!(line->mode & ATTR_WDUMMY)) {
-                if (xwrite(fd, buffer,
-                           utf8_encode_raw(line->rune, buffer)) < 0) {
-                    goto cleanup;
+                if (fwrite64(buffer, 1, size, file) != size) {
+                    return false;
                 }
             }
-            line += 1;
         }
 
-        if (term_line_hist(n)[last_pos].mode & ATTR_WRAP) {
-            newline = 1;
-            continue;
-        }
-
-        newline = 0;
-        if (xwrite(fd, "\n", 1) < 0) {
-            break;
+        if (y == last || !term_is_wrapped(line)) {
+            if (fwrite64("\n", 1, 1, file) != 1) {
+                return false;
+            }
         }
     }
 
-    if (newline) {
-        (void)xwrite(fd, "\n", 1);
-    }
-
-cleanup:
-    signal(SIGPIPE, oldsigpipe);
-    return;
+    return fflush(file) == 0;
 }
 
 static void
-exec_external_pipe(int32 argc, char **argv) {
-    int32 pipe[2];
+exec_external_pipe(char **argv) {
+    pid_t child = fork();
+    FILE *file;
+    int32 fd;
 
-    xpipe(pipe);
-
-    switch (fork()) {
-    case -1:
+    if (child < 0) {
         error("Error forking: %s.\n", strerror(errno));
-        fatal(EXIT_FAILURE);
-    case 0:
-        xdup2(pipe[0], STDIN_FILENO);
-        XCLOSE(&pipe[0]);
-        XCLOSE(&pipe[1]);
-        execvp(argv[0], argv);
-        {
-            char cmd[4096];
-            STRING_FROM_ARRAY(cmd, " ", argv, argc);
-            error("Error executing\n%s\n: %s.\n", cmd, strerror(errno));
-            _exit(1);
-        }
-    default:
-        XCLOSE(&pipe[0]);
-        dump_terminal_to_fd(pipe[1]);
-        XCLOSE(&pipe[1]);
-        break;
+        return;
+    }
+    if (child != 0) {
+        return;
     }
 
-    return;
+    // The fork captures the terminal without blocking the X event loop.
+    close(XConnectionNumber(x_window.display));
+    if (cmd_fd > STDERR_FILENO) {
+        close(cmd_fd);
+    }
+    if (io_fd > STDERR_FILENO && io_fd != cmd_fd) {
+        close(io_fd);
+    }
+
+    file = tmpfile();
+    if (file == NULL) {
+        error("Error creating terminal dump: %s.\n", strerror(errno));
+        _exit(EXIT_FAILURE);
+    }
+    if (!dump_terminal_to_file(file) || fseek(file, 0, SEEK_SET) != 0) {
+        error("Error writing terminal dump: %s.\n", strerror(errno));
+        fclose(file);
+        _exit(EXIT_FAILURE);
+    }
+    fd = fileno(file);
+    if (fd != STDIN_FILENO) {
+        xdup2(fd, STDIN_FILENO);
+        fclose(file);
+    }
+    execvp(argv[0], argv);
+    error("Error executing %s: %s.\n", argv[0], strerror(errno));
+    _exit(EXIT_FAILURE);
 }
 
 static void
 user_external_pipe(union Arg *arg) {
-    exec_external_pipe(0, arg->v);
+    exec_external_pipe(arg->v);
     return;
 }
 
@@ -809,7 +814,7 @@ user_copy_output(union Arg *arg) {
 
     (void)st_copy_output_len;
 
-    exec_external_pipe(argc, argv);
+    exec_external_pipe(argv);
     return;
 }
 
@@ -838,7 +843,7 @@ user_url_select(union Arg *arg) {
 
     (void)st_copy_url_len;
 
-    exec_external_pipe(argc, argv);
+    exec_external_pipe(argv);
     return;
 }
 
@@ -898,7 +903,7 @@ user_functions_sink(void) {
     (void)user_print_sel;
     (void)dump_for_editor;
     (void)user_vim_select;
-    (void)dump_terminal_to_fd;
+    (void)dump_terminal_to_file;
     (void)exec_external_pipe;
     (void)user_external_pipe;
     (void)user_copy_output;

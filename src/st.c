@@ -220,20 +220,6 @@ term_line_abs(int32 y) {
     return line_ptr;
 }
 
-static StGlyph *
-term_line_hist(int32 y) {
-    StGlyph *line_ptr = NULL;
-
-    if (y <= HISTORY_SIZE - term.nrows + 2) {
-        line_ptr = term.hist[y];
-    } else {
-        int32 lines_index = y - HISTORY_SIZE + term.nrows - 3;
-        line_ptr = term.lines[lines_index];
-    }
-
-    return line_ptr;
-}
-
 static void
 update_wrap_next(int32 alt, int32 col) {
     if ((term.cursor.state & CURSOR_WRAPNEXT)
@@ -1187,7 +1173,6 @@ st_functions_sink(void) {
     (void)win_mode_is_set;
     (void)term_line;
     (void)term_line_abs;
-    (void)term_line_hist;
     (void)update_wrap_next;
     (void)term_is_wrapped;
     (void)term_get_glyphs;
@@ -1419,7 +1404,7 @@ main(void) {
         ASSERT_EQ((int32)res, 1);
     }
 
-    /* Test: term_line, term_line_abs, term_line_hist */
+    /* Test: term_line, term_line_abs */
     {
         StGlyph *ptr;
 
@@ -1434,9 +1419,6 @@ main(void) {
 
         ptr = term_line_abs(-1);
         ASSERT_EQ(ptr[0].rune, 'H');
-
-        ptr = term_line_hist(0);
-        ASSERT(ptr != NULL);
     }
 
     /* Test: update_wrap_next */

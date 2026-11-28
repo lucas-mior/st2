@@ -1810,6 +1810,12 @@ check_control_code:
 
     if (term.cursor.x + width > term.ncols) {
         if (term_mode_is_set(TERM_MODE_WRAP)) {
+            int32 last = MAX(term.cursor.x - 1,
+                             term_line_len(term.lines[term.cursor.y]) - 1);
+
+            if (last >= 0) {
+                term.lines[term.cursor.y][last].mode |= ATTR_WRAP;
+            }
             term_new_line(1);
         } else {
             term_move_to(term.ncols - width, term.cursor.y);

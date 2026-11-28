@@ -97,7 +97,7 @@ static void
 test_verify_dump(char *expected_text) {
     FILE *tmp = tmpfile();
     int32 fd;
-    char buffer[8192];
+    char buffer[65536];
     ssize_t read_bytes;
 
     if (!tmp) {
@@ -107,7 +107,7 @@ test_verify_dump(char *expected_text) {
     }
 
     fd = fileno(tmp);
-    dump_terminal_to_fd(fd);
+    ASSERT(dump_terminal_to_file(tmp));
 
     if (lseek(fd, 0, SEEK_SET) < 0) {
         error("[%s] Failed to rewind dump fd\n", current_test_name);
@@ -115,9 +115,8 @@ test_verify_dump(char *expected_text) {
     }
 
     read_bytes = read(fd, buffer, SIZEOF(buffer) - 1);
-    if (read_bytes < 0) {
-        read_bytes = 0;
-    }
+    ASSERT_GE(read_bytes, 0);
+    ASSERT_LT_VAR(read_bytes, SIZEOF(buffer) - 1);
     buffer[read_bytes] = '\0';
 
     fclose(tmp);
@@ -836,6 +835,51 @@ main(void) {
     ASSERT_EQ(selection.nb.y, 3);
     ASSERT_EQ(selection.ne.y, 3);
     check_consistent_state();
+
+    current_test_name = "Scenario Z: External Dump Across Screens";
+    fmt_printf("Running: %s...\n", current_test_name);
+    term_resize(8, 3);
+    term_reset();
+    test_inject_text("p> command\nfirst\n\n1234567890123456\nlast\np> ");
+    test_verify_dump("p> command\nfirst\n\n1234567890123456\nlast\np> \n");
+    term.scrolled_up = term.n_hist;
+    test_verify_dump("p> command\nfirst\n\n1234567890123456\nlast\np> \n");
+
+    term_resize(4, 3);
+    term_reset();
+    term_write(SL("abc😀é"), false);
+    test_verify_dump("abc😀é\n");
+
+    term_resize(8, 3);
+    term_reset();
+    for (int32 i = 0; i < 6; i += 1) {
+        test_inject_text("history\n");
+    }
+    term_load_alt_screen(true, true);
+    term_resize(12, 4);
+    test_inject_text("alt\n\nonly");
+    test_verify_dump("alt\n\nonly\n");
+    term_load_def_screen(false, true);
+
+    term_resize(8, 3);
+    term_reset();
+    {
+        char expected[(HISTORY_SIZE + 3)*8 + 1];
+        int32 used = 0;
+
+        for (int32 i = 0; i < HISTORY_SIZE + 10; i += 1) {
+            char row[8];
+            SNPRINTF(row, "%04d\n", i);
+            test_inject_text(row);
+            if (i >= 8) {
+                memcpy64(expected + used, row, 5);
+                used += 5;
+            }
+        }
+        expected[used] = '\0';
+        ASSERT_EQ(term.n_hist, HISTORY_SIZE);
+        test_verify_dump(expected);
+    }
 
     fmt_printf("\nAll tests passed successfully!\n");
     return 0;
