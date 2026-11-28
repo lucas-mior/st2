@@ -997,6 +997,8 @@ string_handle(void) {
                     i_idx += 1;
                 }
                 for (ImageList *image = term.images; image; image = next_im) {
+                    StGlyph *line_ptr;
+
                     next_im = image->next;
                     if (image->y < y1_im || image->y >= y2_im) {
                         tail = image;
@@ -1013,7 +1015,8 @@ string_handle(void) {
                         tail = image;
                         continue;
                     }
-                    StGlyph *line_ptr = term.lines[y_line];
+
+                    line_ptr = term.lines[y_line];
                     j = MIN(image->x + image->cols, term.ncols);
                     for (i_idx = image->x; i_idx < j; i_idx += 1) {
                         if (line_ptr[i_idx].mode & ATTR_SIXEL) {
