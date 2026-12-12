@@ -58,10 +58,6 @@ if [ "$mode" = perf ]; then
         error "perf is required for perf mode.\n"
         exit 1
     fi
-    if ! common_command_exists python3; then
-        error "python3 is required for perf mode.\n"
-        exit 1
-    fi
 fi
 PREFIX="${PREFIX:-/usr/local}"
 DESTDIR="${DESTDIR:-/}"
@@ -257,13 +253,23 @@ if [ "$mode" = perf ]; then
     rm -f "$perf_out.data" "$perf_out.flat.txt" \
         "$perf_out.inclusive.txt" "$perf_out.callgraph.txt"
 
-    perf_input=$(mktemp "bin/$perf_base.perf.XXXXXXXX")
-    trap 'rm -f "$perf_input"' 0
-    trap 'exit 129' HUP
-    trap 'exit 130' INT
-    trap 'exit 143' TERM
-    echo "Generating 1 GB UTF-8 benchmark input: $perf_input"
-    python3 - "$perf_input" <<'PYTHON'
+    mkdir -p .cache
+    perf_input=".cache/$perf_base-perf-input-v1.utf8"
+    if [ -f "$perf_input" ] &&
+        [ "$(stat -c %s "$perf_input")" = 1000000000 ]; then
+        echo "Reusing cached UTF-8 benchmark input: $perf_input"
+    else
+        if ! common_command_exists python3; then
+            error "python3 is required to generate the perf input.\n"
+            exit 1
+        fi
+        perf_tmp=$(mktemp "$perf_input.XXXXXXXX")
+        trap 'rm -f "$perf_tmp"' 0
+        trap 'exit 129' HUP
+        trap 'exit 130' INT
+        trap 'exit 143' TERM
+        echo "Generating 1 GB UTF-8 benchmark input: $perf_input"
+        python3 - "$perf_tmp" <<'PYTHON'
 import random
 import sys
 
@@ -284,6 +290,9 @@ with open(sys.argv[1], "wb") as output:
         rng.shuffle(chars)
         output.write("".join(chars).encode("utf-8"))
 PYTHON
+        mv -fT "$perf_tmp" "$perf_input"
+        trap - 0 HUP INT TERM
+    fi
 
     trace_on
     perf record $perf_flags -o "$perf_out.data" \
