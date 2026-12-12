@@ -24,3 +24,4 @@ cbase/csanecheck
 *.bin
 *.bin
 .cache
+*.perf.*
