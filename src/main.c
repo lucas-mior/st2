@@ -155,6 +155,24 @@ run:
             exit(EXIT_FAILURE);
         }
 
+        {
+            FcPattern *defaults = FcPatternCreate();
+            if (defaults == NULL) {
+                error("could not create Xft defaults pattern\n");
+                exit(EXIT_FAILURE);
+            }
+            /* Preserve existing display-specific rendering defaults. */
+            XftDefaultSubstitute(x_window.display, x_window.screen, defaults);
+            FcPatternDel(defaults, XFT_MAX_GLYPH_MEMORY);
+            if (!FcPatternAddInteger(defaults, XFT_MAX_GLYPH_MEMORY,
+                                     CONF_XFT_CACHE_SIZE)
+                || !XftDefaultSet(x_window.display, defaults)) {
+                FcPatternDestroy(defaults);
+                error("could not configure Xft glyph cache\n");
+                exit(EXIT_FAILURE);
+            }
+        }
+
         if (opt_font) {
             used_font = opt_font;
         } else {

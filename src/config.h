@@ -27,6 +27,10 @@ static char *CONF_FONT2[] = {
     /* "OpenMoji Black:size=18", */
 };
 
+/* Xft glyph cache limits in bytes (display-wide and per font). */
+static int32 CONF_XFT_CACHE_SIZE = 64*1024*1024;
+static int32 CONF_XFT_FONT_CACHE_SIZE = 16*1024*1024;
+
 static int32 CONF_BORDER_PIXELS = 2;
 
 /*

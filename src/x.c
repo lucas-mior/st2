@@ -268,6 +268,19 @@ x_geom_mask_to_gravity(int32 mask) {
     }
 }
 
+static XftFont *
+x_open_font_pattern(FcPattern *pattern) {
+    if (pattern == NULL) {
+        return NULL;
+    }
+    FcPatternDel(pattern, XFT_MAX_GLYPH_MEMORY);
+    if (!FcPatternAddInteger(pattern, XFT_MAX_GLYPH_MEMORY,
+                             CONF_XFT_FONT_CACHE_SIZE)) {
+        return NULL;
+    }
+    return XftFontOpenPattern(x_window.display, pattern);
+}
+
 static int32
 x_load_font(StFont *st_font, FcPattern *pattern) {
     FcPattern *configured;
@@ -292,7 +305,7 @@ x_load_font(StFont *st_font, FcPattern *pattern) {
         return 1;
     }
 
-    if (!(st_font->match = XftFontOpenPattern(x_window.display, match))) {
+    if (!(st_font->match = x_open_font_pattern(match))) {
         FcPatternDestroy(configured);
         FcPatternDestroy(match);
         return 1;
@@ -526,7 +539,7 @@ x_load_spare_font(FcPattern *pattern, int32 flags) {
         return 1;
     }
 
-    if (!(entry->font = XftFontOpenPattern(x_window.display, fc_pattern))) {
+    if (!(entry->font = x_open_font_pattern(fc_pattern))) {
         FcPatternDestroy(fc_pattern);
         return 1;
     }
@@ -886,8 +899,7 @@ x_make_glyph_font_specs(XftGlyphFontSpec *specs, int32 specs_capacity,
                     frc = realloc2(frc, old_cap, frc_cap, SIZEOF(FontCache));
                 }
 
-                frc[frc_len].font = XftFontOpenPattern(x_window.display,
-                                                       fontpattern);
+                frc[frc_len].font = x_open_font_pattern(fontpattern);
                 if (!frc[frc_len].font) {
                     error("XftFontOpenPattern failed seeking fallback font: "
                           "%s\n", strerror(errno));
