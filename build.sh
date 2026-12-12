@@ -254,7 +254,7 @@ if [ "$mode" = perf ]; then
         "$perf_out.inclusive.txt" "$perf_out.callgraph.txt"
 
     mkdir -p .cache
-    perf_input=".cache/$perf_base-perf-input-v1.utf8"
+    perf_input=".cache/$perf_base-perf-input-v2.utf8"
     if [ -f "$perf_input" ] &&
         [ "$(stat -c %s "$perf_input")" = 1000000000 ]; then
         echo "Reusing cached UTF-8 benchmark input: $perf_input"
@@ -282,11 +282,12 @@ alphabets = [
 ]
 rng = random.Random(0)
 with open(sys.argv[1], "wb") as output:
-    # 100,000 characters per width per batch = 1,000,000 bytes.
+    # Approximately 250,000 bytes per width per 1,000,000-byte batch.
+    counts = (250_001, 125_000, 83_333, 62_500)
     for _ in range(1000):
         chars = []
-        for alphabet in alphabets:
-            chars.extend(rng.choices(alphabet, k=100_000))
+        for alphabet, count in zip(alphabets, counts):
+            chars.extend(rng.choices(alphabet, k=count))
         rng.shuffle(chars)
         output.write("".join(chars).encode("utf-8"))
 PYTHON
