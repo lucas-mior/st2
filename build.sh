@@ -58,6 +58,10 @@ if [ "$mode" = perf ]; then
         error "perf is required for perf mode.\n"
         exit 1
     fi
+    if ! common_command_exists python3; then
+        error "python3 is required for perf mode.\n"
+        exit 1
+    fi
 fi
 PREFIX="${PREFIX:-/usr/local}"
 DESTDIR="${DESTDIR:-/}"
@@ -247,15 +251,43 @@ if [ "$mode" = perf ]; then
     perf_base=${perf_exe##*/}
     shift
     perf_out=${PERF_OUT:-${perf_base}.perf}
-    perf_flags=${PERF_FLAGS:--F 999 -e cycles:u --call-graph fp}
-    perf_stat_flags=${PERF_STAT_FLAGS:--r 2 -d -d}
+    perf_flags=${PERF_FLAGS:--F 999 -e cycles:u --call-graph fp --no-inherit}
+    perf_stat_flags=${PERF_STAT_FLAGS:--r 2 -d -d --no-inherit}
     mkdir -p "$(dirname "$perf_out")"
     rm -f "$perf_out.data" "$perf_out.flat.txt" \
         "$perf_out.inclusive.txt" "$perf_out.callgraph.txt"
 
+    perf_input=$(mktemp "bin/$perf_base.perf.XXXXXXXX")
+    trap 'rm -f "$perf_input"' 0
+    trap 'exit 129' HUP
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
+    echo "Generating 1 GB UTF-8 benchmark input: $perf_input"
+    python3 - "$perf_input" <<'PYTHON'
+import random
+import sys
+
+# Printable ASCII, Latin-1, CJK ideographs and emoji, respectively.
+alphabets = [
+    [chr(u) for u in range(0x20, 0x7f)],
+    [chr(u) for u in range(0xc0, 0x100)],
+    [chr(u) for u in range(0x4e00, 0x5000)],
+    [chr(u) for u in range(0x1f600, 0x1f650)],
+]
+rng = random.Random(0)
+with open(sys.argv[1], "wb") as output:
+    # 100,000 characters per width per batch = 1,000,000 bytes.
+    for _ in range(1000):
+        chars = []
+        for alphabet in alphabets:
+            chars.extend(rng.choices(alphabet, k=100_000))
+        rng.shuffle(chars)
+        output.write("".join(chars).encode("utf-8"))
+PYTHON
+
     trace_on
     perf record $perf_flags -o "$perf_out.data" \
-        -- "$perf_exe" $PERF_ARGS "$@"
+        -- "$perf_exe" $PERF_ARGS "$@" -e /usr/bin/cat "$perf_input"
     perf report --stdio -i "$perf_out.data" --no-children \
         --sort=dso,symbol --percent-limit=0.1 -g none \
         > "$perf_out.flat.txt"
@@ -287,7 +319,7 @@ if [ "$mode" = perf ]; then
         rm -f "$perf_out.stat.txt"
         trace_on
         perf stat $perf_stat_flags -o "$perf_out.stat.txt" \
-            -- "$perf_exe" $PERF_ARGS "$@"
+            -- "$perf_exe" $PERF_ARGS "$@" -e /usr/bin/cat "$perf_input"
         trace_off
         echo "$perf_out.stat.txt"
     fi
