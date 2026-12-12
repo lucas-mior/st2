@@ -787,7 +787,7 @@ term_dump_sel(void) {
     int64 len;
 
     if ((ptr = selection_get())) {
-        len = (int64)strlen32(ptr);
+        len = strlen32(ptr);
         term_printer(ptr, len);
         free2(ptr, len + 1);
     }

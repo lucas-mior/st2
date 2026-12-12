@@ -304,10 +304,6 @@ main(void) {
     }
     captured_tty_buf[bytes_read] = '\0';
 
-    // Expected output: "\033[M#!!"
-    // 32 + code (3 for release) = 35 '#'
-    // 32 + x + 1 = 33 '!'
-    // 32 + y + 1 = 33 '!'
     ASSERT_EQ(captured_tty_buf, "\033[M#!!");
 
     // Test 2: Border Click Mitigation

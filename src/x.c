@@ -510,26 +510,32 @@ x_load_fonts(char *font_str, double font_size) {
 
 static int32
 x_load_spare_font(FcPattern *pattern, int32 flags) {
+    FontCache *entry;
     FcPattern *fc_pattern;
     FcResult fc_result;
     FT_Face face;
 
+    if (frc == NULL || frc_len >= frc_cap) {
+        error("spare font cache has no free entries");
+        exit(EXIT_FAILURE);
+    }
+
+    entry = &frc[frc_len];
     fc_pattern = FcFontMatch(NULL, pattern, &fc_result);
     if (fc_pattern == NULL) {
         return 1;
     }
 
-    if (!(frc[frc_len].font = XftFontOpenPattern(x_window.display,
-                                                 fc_pattern))) {
+    if (!(entry->font = XftFontOpenPattern(x_window.display, fc_pattern))) {
         FcPatternDestroy(fc_pattern);
         return 1;
     }
 
-    face = XftLockFace(frc[frc_len].font);
-    frc[frc_len].hbfont = hb_ft_font_create(face, NULL);
+    face = XftLockFace(entry->font);
+    entry->hbfont = hb_ft_font_create(face, NULL);
 
-    frc[frc_len].flags = flags;
-    frc[frc_len].unicodep = 0;
+    entry->flags = flags;
+    entry->unicodep = 0;
     frc_len += 1;
 
     return 0;
