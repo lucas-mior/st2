@@ -253,10 +253,17 @@ if [ "$mode" = perf ]; then
     rm -f "$perf_out.data" "$perf_out.flat.txt" \
         "$perf_out.inclusive.txt" "$perf_out.callgraph.txt"
 
+    perf_input_mb=${PERF_INPUT_MB:-200}
+    case "$perf_input_mb" in
+    0*|*[!0-9]*)
+        error "PERF_INPUT_MB must be a positive integer (in MB).\n"
+        exit 1
+        ;;
+    esac
     mkdir -p .cache
-    perf_input=".cache/$perf_base-perf-input-v2.utf8"
+    perf_input=".cache/$perf_base-perf-input-v2-${perf_input_mb}MB.utf8"
     if [ -f "$perf_input" ] &&
-        [ "$(stat -c %s "$perf_input")" = 1000000000 ]; then
+        [ "$(stat -c %s "$perf_input")" = "${perf_input_mb}000000" ]; then
         echo "Reusing cached UTF-8 benchmark input: $perf_input"
     else
         if ! common_command_exists python3; then
@@ -268,8 +275,8 @@ if [ "$mode" = perf ]; then
         trap 'exit 129' HUP
         trap 'exit 130' INT
         trap 'exit 143' TERM
-        echo "Generating 1 GB UTF-8 benchmark input: $perf_input"
-        python3 - "$perf_tmp" <<'PYTHON'
+        echo "Generating $perf_input_mb MB UTF-8 benchmark input: $perf_input"
+        python3 - "$perf_tmp" "$perf_input_mb" <<'PYTHON'
 import random
 import sys
 
@@ -284,7 +291,7 @@ rng = random.Random(0)
 with open(sys.argv[1], "wb") as output:
     # Approximately 250,000 bytes per width per 1,000,000-byte batch.
     counts = (250_001, 125_000, 83_333, 62_500)
-    for _ in range(1000):
+    for _ in range(int(sys.argv[2])):
         chars = []
         for alphabet, count in zip(alphabets, counts):
             chars.extend(rng.choices(alphabet, k=count))
