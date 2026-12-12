@@ -261,7 +261,7 @@ if [ "$mode" = perf ]; then
         ;;
     esac
     mkdir -p .cache
-    perf_input=".cache/$perf_base-perf-input-v2-${perf_input_mb}MB.utf8"
+    perf_input=".cache/$perf_base-perf-input-v3-${perf_input_mb}MB.utf8"
     if [ -f "$perf_input" ] &&
         [ "$(stat -c %s "$perf_input")" = "${perf_input_mb}000000" ]; then
         echo "Reusing cached UTF-8 benchmark input: $perf_input"
@@ -289,8 +289,8 @@ alphabets = [
 ]
 rng = random.Random(0)
 with open(sys.argv[1], "wb") as output:
-    # Approximately 250,000 bytes per width per 1,000,000-byte batch.
-    counts = (250_001, 125_000, 83_333, 62_500)
+    # Approximately 40%, 30%, 20%, 10% of bytes in each 1 MB batch.
+    counts = (399_999, 150_000, 66_667, 25_000)
     for _ in range(int(sys.argv[2])):
         chars = []
         for alphabet, count in zip(alphabets, counts):
