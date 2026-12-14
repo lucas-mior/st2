@@ -955,10 +955,8 @@ main(void) {
 
     {
         SixelImage img;
-        int32 status;
 
-        status = sixel_image_init(&img, 10, 10, 1, 0, 1);
-        ASSERT_EQ(status, 0);
+        RUN(sixel_image_init(&img, 10, 10, 1, 0, 1));
         ASSERT_EQ(img.width, 10);
         ASSERT_EQ(img.height, 10);
         ASSERT(img.use_private_register);
@@ -967,8 +965,7 @@ main(void) {
 
         sixel_image_default_pallete(&img);
 
-        status = sixel_image_buffer_resize(&img, 20, 20);
-        ASSERT_EQ(status, 0);
+        RUN(sixel_image_buffer_resize(&img, 20, 20));
         ASSERT_EQ(img.width, 20);
         ASSERT_EQ(img.height, 20);
 
@@ -978,13 +975,11 @@ main(void) {
 
     {
         SixelState state;
-        int32 status;
         uchar buf[] = "\x1b";
         ImageList *new_images;
         int32 nimages;
 
-        status = sixel_parser_init(&state, 0, 1, 0, 1, 10, 20);
-        ASSERT_EQ(status, 0);
+        RUN(sixel_parser_init(&state, 0, 1, 0, 1, 10, 20));
         ASSERT(state.state == PARSE_STATE_DECSIXEL);
 
         sixel_image_default_pallete(&state.image);
