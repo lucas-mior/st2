@@ -26,8 +26,10 @@ static Colormap x_color_map;
 static XftDraw *xft_draw;
 static Visual *x_visual;
 
-static void drawbox(int32, int32, int32, int32, XftColor *, XftColor *, uint16);
-static void drawboxlines(int32, int32, int32, int32, XftColor *, uint16);
+static void drawbox(int32 x, int32 y, int32 w, int32 h,
+                    XftColor *fg, XftColor *bg, uint16);
+static void drawboxlines(int32 x, int32 y, int32 w, int32 h,
+                         XftColor *, uint16);
 
 /* public API */
 

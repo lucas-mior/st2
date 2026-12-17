@@ -17,7 +17,7 @@
 #endif
 
 static void control_seq_intro_dump(void);
-static int32 term_def_color(int32 *attr, int32 *npar, int32 l);
+static int32 term_def_color(int32 *attr, int32 *npar, int32);
 
 /* CSI Escape sequence structs */
 /* ESC '[' [[ [<priv>] <arg> [;]] <mode> [<mode>]] */
@@ -565,8 +565,8 @@ control_seq_intro_handle(void) {
         term_insert_blank_line(csi_escape_seq.arg[0]);
         break;
     case 'l':
-        term_set_mode(csi_escape_seq.priv, 0, csi_escape_seq.arg,
-                      csi_escape_seq.narg);
+        term_set_mode(csi_escape_seq.priv, 0,
+                      csi_escape_seq.arg, csi_escape_seq.narg);
         break;
     case 'M':
         DEFAULT(csi_escape_seq.arg[0], 1);
@@ -593,8 +593,8 @@ control_seq_intro_handle(void) {
         term_move_abs_to(term.cursor.x, csi_escape_seq.arg[0] - 1);
         break;
     case 'h':
-        term_set_mode(csi_escape_seq.priv, 1, csi_escape_seq.arg,
-                      csi_escape_seq.narg);
+        term_set_mode(csi_escape_seq.priv, 1,
+                      csi_escape_seq.arg, csi_escape_seq.narg);
         break;
     case 'm':
         term_set_attr(csi_escape_seq.arg, csi_escape_seq.narg);
