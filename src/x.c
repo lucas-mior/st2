@@ -347,8 +347,7 @@ x_load_font(StFont *st_font, FcPattern *pattern) {
     st_font->descent = st_font->match->descent;
 
     st_font->height = st_font->ascent + st_font->descent;
-    st_font->width = DIVCEIL(extents.xOff,
-                             (int32)strlen32(CONF_ASCII_PRINTABLE));
+    st_font->width = DIVCEIL(extents.xOff, strlen32(CONF_ASCII_PRINTABLE));
 
     return 0;
 }
@@ -529,8 +528,9 @@ x_load_spare_font(FcPattern *pattern, int32 flags) {
     FT_Face face;
 
     if (frc == NULL || frc_len >= frc_cap) {
-        error("spare font cache has no free entries");
-        exit(EXIT_FAILURE);
+        int32 old_cap = frc_cap;
+        frc_cap += 16;
+        frc = realloc2(frc, old_cap, frc_cap, SIZEOF(FontCache));
     }
 
     entry = &frc[frc_len];
