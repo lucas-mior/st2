@@ -290,6 +290,7 @@ x_load_font(StFont *st_font, FcPattern *pattern) {
     int32 want_attr;
     int32 have_attr;
     FT_Face face;
+    int32 CONF_ASCII_PRINTABLE_len = strlen32(CONF_ASCII_PRINTABLE);
 
     configured = FcPatternDuplicate(pattern);
     if (configured == NULL) {
@@ -338,7 +339,7 @@ x_load_font(StFont *st_font, FcPattern *pattern) {
 
     XftTextExtentsUtf8(x_window.display, st_font->match,
                        (FcChar8 *)CONF_ASCII_PRINTABLE,
-                       strlen32(CONF_ASCII_PRINTABLE), &extents);
+                       CONF_ASCII_PRINTABLE_len, &extents);
 
     st_font->set = NULL;
     st_font->pattern = configured;
@@ -347,7 +348,7 @@ x_load_font(StFont *st_font, FcPattern *pattern) {
     st_font->descent = st_font->match->descent;
 
     st_font->height = st_font->ascent + st_font->descent;
-    st_font->width = DIVCEIL(extents.xOff, strlen32(CONF_ASCII_PRINTABLE));
+    st_font->width = DIVCEIL(extents.xOff, CONF_ASCII_PRINTABLE_len);
 
     return 0;
 }
