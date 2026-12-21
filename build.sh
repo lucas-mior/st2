@@ -39,13 +39,29 @@ script_to_header() {
         "$var_name" "$var_name"
 }
 
-trace_on
-{ cat st2-copy-output.sh; printf '\0'; } \
-    | script_to_header st_copy_output > gen/copy_output.h
-{ cat st2-copy-url.sh;    printf '\0'; } \
-    | script_to_header st_copy_url > gen/copy_url.h
+st2_gen_script_header() {
+    sh_in=$1
+    var_name=$2
+    hdr_out=$3
 
-trace_off
+    common_cdepends_check "$hdr_out" "" \
+        --dep "$sh_in" --dep "$0" --key "$var_name"
+    if [ "$COMMON_CDEPENDS_VERDICT" = stale ]; then
+        trace_on
+        { cat "$sh_in"; printf '\0'; } \
+            | script_to_header "$var_name" > "${hdr_out}.tmp"
+        if [ -f "$hdr_out" ] && cmp -s "$hdr_out" "${hdr_out}.tmp"; then
+            rm -f "${hdr_out}.tmp"
+        else
+            mv -f "${hdr_out}.tmp" "$hdr_out"
+        fi
+        trace_off
+        common_cdepends_record "$hdr_out" ""
+    fi
+}
+
+st2_gen_script_header st2-copy-output.sh st_copy_output gen/copy_output.h
+st2_gen_script_header st2-copy-url.sh st_copy_url gen/copy_url.h
 cd "$dir" || exit
 common_build_print_invocation "$script"
 

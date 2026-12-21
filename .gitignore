@@ -25,3 +25,4 @@ cbase/csanecheck
 *.bin
 .cache
 *.perf.*
+cbase/cdepends
