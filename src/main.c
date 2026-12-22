@@ -78,6 +78,9 @@ main(int32 argc, char *argv[]) {
     case 'o':
         opt_iofile = EARGF(usage());
         break;
+    case 'r':
+        opt_rawfile = EARGF(usage());
+        break;
     case 'l':
         opt_line = EARGF(usage());
         break;

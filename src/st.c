@@ -335,6 +335,18 @@ term_delete_images(void) {
 }
 
 static void
+term_set_tabs(int32 nspaces) {
+    ASSERT_GT(nspaces, 0);
+
+    term.tab_nspaces = nspaces;
+    memset64(term.tabs, 0, term.ncols*SIZEOF(*term.tabs));
+    for (int32 i = nspaces; i < term.ncols; i += nspaces) {
+        term.tabs[i] = true;
+    }
+    return;
+}
+
+static void
 term_reset(void) {
     ImageList *image = term.images;
     while (image) {
@@ -351,10 +363,7 @@ term_reset(void) {
     term.cursor.y = 0;
     term.cursor.state = CURSOR_NONE;
 
-    memset64(term.tabs, 0, term.ncols*SIZEOF(*term.tabs));
-    for (int32 i = CONF_TAB_NSPACES; i < term.ncols; i += CONF_TAB_NSPACES) {
-        term.tabs[i] = true;
-    }
+    term_set_tabs(CONF_TAB_NSPACES);
     term.top_scroll_limit = 0;
     term.n_hist = 0;
     term.scrolled_up = 0;
@@ -1170,6 +1179,7 @@ st_functions_sink(void) {
     (void)ttyread_pending;
     (void)tinsync;
     (void)tsync_end;
+    (void)term_set_tabs;
     (void)check_consistent_state;
     (void)term_allocate;
     (void)term_line_len;

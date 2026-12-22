@@ -572,6 +572,13 @@ control_seq_intro_handle(void) {
         DEFAULT(csi_escape_seq.arg[0], 1);
         term_delete_line(csi_escape_seq.arg[0]);
         break;
+    case 'W':
+        /* DECST8C */
+        if (!csi_escape_seq.priv || csi_escape_seq.arg[0] != 5) {
+            goto unknown;
+        }
+        term_set_tabs(8);
+        break;
     case 'X':
         if (csi_escape_seq.arg[0] < 0) {
             return;
@@ -1483,59 +1490,24 @@ esc_handle(uchar ascii) {
 
 static int32
 st_wcwidth(uint32 u) {
-    // TODO: implement a complete lookup table for a pair of fonts:
-    //
-    // - Liberation Mono (or other good monospace font)
-    // - Noto Fonts Emoji
-    //
-    // Since some emojis are drawn as single wide using the normal font, this
-    // function has to return 1 for those, but still has to return 2 for other
-    // emojis that the font needs 2 cells to draw, but unicode officialy
-    // specifies as 1.  Even a few emojis from noto fonts emoji are single wide
-    // and are another exception in the range checks below
-    //
-    // The question is: How to use the lookup table a posteriori, that is, after
-    // we know which font was selected to draw the glyph? If we could do that,
-    // it would be simpler to change to a font that implements a different set
-    // of emojis than Liberation Mono or to to an emoji font that implements
-    // emoji but disagrees about the width of them in a way different than Noto
-    // Fonts Emoji
-    //
-    // In general, other kinds glyphs don't have this problem:
-    // - chinese, japanese and korean are always double wide
-
     /*
-     * Modern Emojis, Flags, Playing Cards, and Pictographs
-     * (Expanded to start at 0x1F000 instead of 0x1F300)
+     * Programs compute cursor positions using these same widths. Disagreeing
+     * with them, even to give more room to an emoji, scrambles the screen.
+     * Emoji presentation is handled by emoji_is_widened().
      */
-    if (BETWEEN(u, 0x1F000, 0x1FAFF)) {
-        return 2;
-    }
-
-    /* Arrows (Includes the curving arrows like U+21AA) */
-    if (BETWEEN(u, 0x2190, 0x21FF)) {
-        return 2;
-    }
-
-    /* Miscellaneous Technical (Includes Stopwatch U+23F1, Keyboard) */
-    if (BETWEEN(u, 0x2300, 0x23FF)) {
-        return 2;
-    }
-
-    /* Miscellaneous Symbols and Dingbats (Warning, Snowflakes) */
-    if (BETWEEN(u, 0x2600, 0x27BF)) {
-        if (u == 0x263A) {
-            return 1;
-        }
-        return 2;
-    }
-
-    /* Miscellaneous Symbols and Arrows (Stars, etc.) */
-    if (BETWEEN(u, 0x2B00, 0x2BFF)) {
-        return 2;
-    }
-
     return (int32)wcwidth((wchar_t)u);
+}
+
+static bool
+emoji_is_widened(uint32 base, uint32 selector) {
+    if (selector != 0xFE0F) {
+        return false;
+    }
+    if (is_digit((int32)base) || base == '#' || base == '*') {
+        return true;
+    }
+    return utf8proc_get_property((utf8proc_int32_t)base)->boundclass
+           == UTF8PROC_BOUNDCLASS_EXTENDED_PICTOGRAPHIC;
 }
 
 static void
@@ -1766,7 +1738,9 @@ check_control_code:
         string_pool[pool_index].runes[string_pool[pool_index].len] = u;
         string_pool[pool_index].len += 1;
 
-        if (width > 0 && !(prev_glyph->mode & ATTR_WIDE)) {
+        if (!(prev_glyph->mode & ATTR_WIDE)
+            && (width > 0
+                || emoji_is_widened(string_pool[pool_index].runes[0], u))) {
             prev_glyph->mode |= ATTR_WIDE;
             if (prev_x + 1 < term.ncols) {
                 if ((term.lines[prev_y][prev_x + 1].mode & ATTR_WIDE)
@@ -2005,6 +1979,7 @@ escape_functions_sink(void) {
     (void)term_control_code;
     (void)esc_handle;
     (void)st_wcwidth;
+    (void)emoji_is_widened;
     (void)term_putc;
     (void)term_write;
     (void)control_seq_intro_dump;
@@ -2254,6 +2229,49 @@ main(void) {
     csi_escape_seq.buffer[0] = 'm';
     csi_escape_seq.len = 1;
     control_seq_intro_dump();
+
+    /* 18. Tab stops requested by the program (DECST8C) */
+    term_reset();
+    term_write("\033[?5W\t\t", 7, false);
+    ASSERT_EQ(term.cursor.x, 16);
+    term_write("\033[60G\033[5Z", 9, false);
+    ASSERT_EQ(term.cursor.x, 24);
+    term_resize(100, 24);
+    ASSERT(term.tabs[88]);
+    ASSERT(!term.tabs[84]);
+    term_reset();
+    ASSERT(term.tabs[CONF_TAB_NSPACES]);
+
+    /* 19. Symbols occupy the width that programs expect */
+    {
+        char *symbols[] = {
+            "\u2192", "\u276F", "\u23F5", "\u23BF",
+            "\u273B", "\u2714", "\u26A0",
+        };
+        char *widened[] = {
+            "\u26A0\uFE0F", "\u2764\uFE0F", "1\uFE0F\u20E3",
+            "\u2705", "\U0001F600", "\U0001F1E7\U0001F1F7", "\uD55C",
+        };
+
+        setlocale(LC_CTYPE, "C.UTF-8");
+        for (int32 i = 0; i < LENGTH(symbols); i += 1) {
+            term_reset();
+            term_write(symbols[i], strlen32(symbols[i]), false);
+            ASSERT_EQ(term.cursor.x, 1);
+            ASSERT(!(term.lines[0][0].mode & ATTR_WIDE));
+        }
+        for (int32 i = 0; i < LENGTH(widened); i += 1) {
+            term_reset();
+            term_write(widened[i], strlen32(widened[i]), false);
+            ASSERT_EQ(term.cursor.x, 2);
+            ASSERT(term.lines[0][0].mode & ATTR_WIDE);
+        }
+
+        /* A selector after a character that is not an emoji does nothing */
+        term_reset();
+        term_write("a\uFE0F", 4, false);
+        ASSERT_EQ(term.cursor.x, 1);
+    }
 
     XCloseDisplay(x_window.display);
     exit(EXIT_SUCCESS);

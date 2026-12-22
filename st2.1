@@ -14,6 +14,8 @@ st \- simple terminal
 .IR name ]
 .RB [ \-o
 .IR iofile ]
+.RB [ \-r
+.IR rawfile ]
 .RB [ \-T
 .IR title ]
 .RB [ \-t
@@ -38,6 +40,8 @@ st \- simple terminal
 .IR name ]
 .RB [ \-o
 .IR iofile ]
+.RB [ \-r
+.IR rawfile ]
 .RB [ \-T
 .IR title ]
 .RB [ \-t
@@ -80,6 +84,13 @@ writes all the I/O to
 .I iofile.
 This feature is useful when recording st sessions. A value of "-" means
 standard output.
+.TP
+.BI \-r " rawfile"
+writes the exact bytes received from the running program to
+.I rawfile,
+overwriting it. Unlike
+.BR \-o ,
+nothing is decoded or expanded, so it is suited for debugging escape sequences.
 .TP
 .BI \-T " title"
 defines the window title (default 'st').

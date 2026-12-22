@@ -231,6 +231,7 @@ static struct {
     int32 wrap_char_width[2];    // used in updating WRAPNEXT when resizing
     bool *dirts;                 // dirtyness of lines
     bool *tabs;
+    int32 tab_nspaces;           // distance between default tab stops
     TCursor cursor;
     int32 old_cursor_x;
     int32 old_cursor_y;
@@ -388,6 +389,7 @@ static void term_scroll_down(int32 top, int32 n);
 static void term_scroll_up(int32 top, int32 bot, int32 n, enum ScrollMode);
 static void term_set_char(uint32, StGlyph *, int32 x, int32 y);
 static void term_set_dirt(int32 top, int32 bot);
+static void term_set_tabs(int32);
 static void term_swap_screen(void);
 static void check_consistent_state(void);
 static bool term_mode_is_set(enum TermMode);
@@ -460,6 +462,7 @@ static double used_font_size = 0;
 static double default_font_size = 0;
 static pid_t st_pid;
 static int32 io_fd = 1;
+static int32 raw_fd = -1;
 static int32 cmd_fd;
 static uint32 buttons; /* bit field of pressed buttons */
 
@@ -470,6 +473,7 @@ static char *opt_font = NULL;
 static char *opt_iofile = NULL;
 static char *opt_line = NULL;
 static char *opt_name = NULL;
+static char *opt_rawfile = NULL;
 static char *opt_title = NULL;
 
 static char *used_font = NULL;

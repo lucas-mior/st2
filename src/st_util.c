@@ -18,7 +18,7 @@ xwrite(int32 fd, char *s, int64 len) {
     int64 left = len;
 
     while (left > 0) {
-        r = write64(fd, s, len);
+        r = write64(fd, s, left);
         if (r < 0) {
             return r;
         }
@@ -42,11 +42,11 @@ timediff_ms(struct timespec t1, struct timespec t2) {
 static noreturn void
 usage(void) {
     error("usage: %s [-aiv] [-c class] [-f font] [-g geometry]"
-          " [-n name] [-o file]\n"
+          " [-n name] [-o file] [-r file]\n"
           "          [-T title] [-t title] [-w windowid]"
           " [[-e] command [args ...]]\n"
           "       %s [-aiv] [-c class] [-f font] [-g geometry]"
-          " [-n name] [-o file]\n"
+          " [-n name] [-o file] [-r file]\n"
           "          [-T title] [-t title] [-w windowid] -l line"
           " [CONF_STTY_ARGS ...]\n",
           argv0, argv0);

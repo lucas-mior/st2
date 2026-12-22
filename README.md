@@ -24,6 +24,10 @@ picker assumes a stable first whitespace-delimited prompt token and a current
 shell prompt as the last nonblank line. It cannot reliably identify command
 boundaries for arbitrary prompts or while commands are still running.
 
+## Debugging escape sequences
+`st2 -r file` saves the exact bytes received from the running program. Replay
+them with `cat file` in a terminal of the same size.
+
 ## Installation
 ```sh
 git clone https://github.com/lucas-mior/st2

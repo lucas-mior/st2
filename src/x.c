@@ -35,6 +35,17 @@ static FontCache *frc = NULL;
 static int32 frc_len = 0;
 static int32 frc_cap = 0;
 
+/* Fallback fonts reduced so that an oversized glyph fits in one cell */
+typedef struct FittedFont {
+    XftFont *base;
+    XftFont *font;
+    int32 advance;
+} FittedFont;
+
+static FittedFont *fitted_fonts = NULL;
+static int32 fitted_fonts_len = 0;
+static int32 fitted_fonts_cap = 0;
+
 static uint16
 sixd_to_16bit(int32 x) {
     int32 y;
@@ -655,6 +666,13 @@ x_unload_font(StFont *f) {
 
 static void
 x_unload_fonts(void) {
+    while (fitted_fonts_len > 0) {
+        fitted_fonts_len -= 1;
+        if (fitted_fonts[fitted_fonts_len].font) {
+            XftFontClose(x_window.display, fitted_fonts[fitted_fonts_len].font);
+        }
+    }
+
     while (frc_len > 0) {
         frc_len -= 1;
         if (frc[frc_len].hbfont) {
@@ -740,6 +758,101 @@ x_im_open(Display *display) {
     return 1;
 }
 
+static bool
+x_pattern_has_rune(FcPattern *pattern, uint32 rune) {
+    FcCharSet *charset;
+
+    if (FcPatternGetCharSet(pattern, FC_CHARSET, 0, &charset)
+        != FcResultMatch) {
+        return false;
+    }
+    return FcCharSetHasChar(charset, rune);
+}
+
+/* fontconfig may prefer the family over having the requested character */
+static FcPattern *
+x_font_match_rune(FcFontSet *set, FcPattern *pattern, uint32 rune) {
+    FcFontSet *sets[] = {set};
+    FcResult result;
+    FcPattern *match = FcFontSetMatch(0, sets, 1, pattern, &result);
+
+    if (match == NULL || x_pattern_has_rune(match, rune)) {
+        return match;
+    }
+
+    for (int32 i = 0; i < set->nfont; i += 1) {
+        if (x_pattern_has_rune(set->fonts[i], rune)) {
+            FcPatternDestroy(match);
+            return FcFontRenderPrepare(0, pattern, set->fonts[i]);
+        }
+    }
+    return match;
+}
+
+static int32
+x_glyph_advance(XftFont *font, FT_UInt glyph_idx) {
+    XGlyphInfo extents;
+
+    XftGlyphExtents(x_window.display, font, &glyph_idx, 1, &extents);
+    return extents.xOff;
+}
+
+static XftFont *
+x_font_fit_cell(XftFont *base, FT_UInt glyph_idx) {
+    int32 advance = x_glyph_advance(base, glyph_idx);
+    FittedFont *fitted;
+    FcPattern *pattern;
+    FcMatrix *base_matrix;
+    FcMatrix matrix;
+
+    if (advance <= term_window.cw) {
+        return base;
+    }
+
+    for (int32 i = 0; i < fitted_fonts_len; i += 1) {
+        fitted = &fitted_fonts[i];
+        if (fitted->base == base && fitted->advance == advance) {
+            if (fitted->font) {
+                return fitted->font;
+            }
+            return base;
+        }
+    }
+
+    if (fitted_fonts_len >= fitted_fonts_cap) {
+        int32 old_cap = fitted_fonts_cap;
+        fitted_fonts_cap += 16;
+        fitted_fonts = realloc2(fitted_fonts, old_cap, fitted_fonts_cap,
+                                SIZEOF(*fitted_fonts));
+    }
+    fitted = &fitted_fonts[fitted_fonts_len];
+    fitted_fonts_len += 1;
+    fitted->base = base;
+    fitted->advance = advance;
+    fitted->font = NULL;
+
+    /* Bitmap fonts have a fixed pixel size, so scale the matrix instead */
+    FcMatrixInit(&matrix);
+    if (FcPatternGetMatrix(base->pattern, FC_MATRIX, 0, &base_matrix)
+        == FcResultMatch) {
+        matrix = *base_matrix;
+    }
+    FcMatrixScale(&matrix,
+                  (double)term_window.cw / advance,
+                  (double)term_window.cw / advance);
+
+    pattern = FcPatternDuplicate(base->pattern);
+    FcPatternDel(pattern, FC_MATRIX);
+    FcPatternAddMatrix(pattern, FC_MATRIX, &matrix);
+
+    fitted->font = x_open_font_pattern(pattern);
+    if (fitted->font == NULL) {
+        FcPatternDestroy(pattern);
+        return base;
+    }
+    return fitted->font;
+}
+
 static int32
 x_make_glyph_font_specs(XftGlyphFontSpec *specs, int32 specs_capacity,
                         StGlyph *glyphs, int32 len, int32 x, int32 y) {
@@ -793,6 +906,7 @@ x_make_glyph_font_specs(XftGlyphFontSpec *specs, int32 specs_capacity,
         int32 text_run_len = 0;
         int32 run_width = 0;
         int32 temp_xp = xp;
+        bool oversized = false;
 
         if (mode & ATTR_WDUMMY) {
             xp += term_window.cw;
@@ -851,29 +965,42 @@ x_make_glyph_font_specs(XftGlyphFontSpec *specs, int32 specs_capacity,
             current_xfont = font_local->match;
             current_hbfont = font_local->hbfont;
         } else {
+            int32 oversized_font = -1;
+
             while (nfonts < frc_len) {
-                glyph_idx = XftCharIndex(x_window.display, frc[nfonts].font,
+                XftFont *candidate = frc[nfonts].font;
+
+                if (frc[nfonts].flags != frc_flags) {
+                    nfonts += 1;
+                    continue;
+                }
+
+                glyph_idx = XftCharIndex(x_window.display, candidate,
                                          first_rune);
                 if (glyph_idx) {
-                    if (frc[nfonts].flags == frc_flags) {
+                    if (mode & ATTR_WIDE) {
                         break;
                     }
-                }
-                if (!glyph_idx) {
-                    if (frc[nfonts].flags == frc_flags) {
-                        if (frc[nfonts].unicodep == first_rune) {
-                            break;
-                        }
+                    if (x_glyph_advance(candidate, glyph_idx)
+                        <= term_window.cw) {
+                        break;
                     }
+                    if (oversized_font < 0) {
+                        oversized_font = nfonts;
+                    }
+                } else if (frc[nfonts].unicodep == first_rune) {
+                    break;
                 }
                 nfonts += 1;
+            }
+            if (nfonts >= frc_len && oversized_font >= 0) {
+                nfonts = oversized_font;
             }
 
             if (nfonts >= frc_len) {
                 FcResult fc_result;
                 FcPattern *fc_pattern = NULL;
                 FcPattern *fontpattern = NULL;
-                FcFontSet *fcsets[] = {NULL};
                 FcCharSet *fc_charset = NULL;
                 FT_Face face = NULL;
 
@@ -881,7 +1008,6 @@ x_make_glyph_font_specs(XftGlyphFontSpec *specs, int32 specs_capacity,
                     font_local->set = FcFontSort(0, font_local->pattern, 1, 0,
                                                  &fc_result);
                 }
-                fcsets[0] = font_local->set;
 
                 fc_pattern = FcPatternDuplicate(font_local->pattern);
                 fc_charset = FcCharSetCreate();
@@ -893,8 +1019,8 @@ x_make_glyph_font_specs(XftGlyphFontSpec *specs, int32 specs_capacity,
                 FcConfigSubstitute(0, fc_pattern, FcMatchPattern);
                 FcDefaultSubstitute(fc_pattern);
 
-                fontpattern = FcFontSetMatch(0, fcsets, 1, fc_pattern,
-                                             &fc_result);
+                fontpattern = x_font_match_rune(font_local->set, fc_pattern,
+                                                first_rune);
 
                 if (frc_len >= frc_cap) {
                     int32 old_cap = frc_cap;
@@ -924,6 +1050,13 @@ x_make_glyph_font_specs(XftGlyphFontSpec *specs, int32 specs_capacity,
 
             current_xfont = frc[nfonts].font;
             current_hbfont = frc[nfonts].hbfont;
+
+            glyph_idx = XftCharIndex(x_window.display, current_xfont,
+                                     first_rune);
+            if (glyph_idx && !(mode & ATTR_WIDE)) {
+                oversized = x_glyph_advance(current_xfont, glyph_idx)
+                            > term_window.cw;
+            }
         }
 
         while (i + run_len < len) {
@@ -948,18 +1081,29 @@ x_make_glyph_font_specs(XftGlyphFontSpec *specs, int32 specs_capacity,
             }
 
             if (run_len > 0) {
+                if (oversized) {
+                    break;
+                }
                 if (current_xfont) {
+                    FT_UInt next_idx;
                     bool has_glyph;
                     bool primary_has_glyph;
 
-                    has_glyph = XftCharIndex(x_window.display, current_xfont,
-                                             next_rune) != 0;
+                    next_idx = XftCharIndex(x_window.display, current_xfont,
+                                            next_rune);
+                    has_glyph = next_idx != 0;
                     primary_has_glyph = XftCharIndex(x_window.display,
                                                      font_local->match,
                                                      next_rune) != 0;
 
                     if (!has_glyph || (current_xfont != font_local->match
                         && primary_has_glyph)) {
+                        break;
+                    }
+                    if (current_xfont != font_local->match
+                        && !(mode & ATTR_WIDE)
+                        && x_glyph_advance(current_xfont, next_idx)
+                           > term_window.cw) {
                         break;
                     }
                 }
@@ -985,6 +1129,10 @@ x_make_glyph_font_specs(XftGlyphFontSpec *specs, int32 specs_capacity,
             run_width += cell_width;
             temp_xp += cell_width;
             run_len += 1;
+        }
+
+        if (oversized) {
+            current_xfont = x_font_fit_cell(current_xfont, glyph_idx);
         }
 
         if (current_hbfont) {
@@ -1534,6 +1682,10 @@ x_functions_sink(void) {
     (void)x_im_destroy;
     (void)x_ic_destroy;
     (void)x_im_open;
+    (void)x_pattern_has_rune;
+    (void)x_font_match_rune;
+    (void)x_glyph_advance;
+    (void)x_font_fit_cell;
     (void)x_make_glyph_font_specs;
     (void)x_draw_glyph_font_specs;
     (void)x_draw_glyph;

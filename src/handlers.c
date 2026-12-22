@@ -64,7 +64,7 @@ handler_button_press(XEvent *xevent) {
     struct timespec tnow;
     enum SelectionSnap snap;
 
-    if (1 <= button && button <= 11) {
+    if (BETWEEN(button, 1, 11) {
         buttons |= 1 << (button - 1);
     }
 

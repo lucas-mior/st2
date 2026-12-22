@@ -33,8 +33,8 @@ term_resize(int32 new_ncols, int32 new_nrows) {
         while (bp > term.tabs && !*bp) {
             bp -= 1;
         }
-        for (bp += CONF_TAB_NSPACES; bp < term.tabs + new_ncols;
-             bp += CONF_TAB_NSPACES) {
+        for (bp += term.tab_nspaces; bp < term.tabs + new_ncols;
+             bp += term.tab_nspaces) {
             *bp = true;
         }
     }

@@ -5,12 +5,14 @@ Terminal emulators use a rigid grid where every character takes up either one or
 ## 1. Character Width Mismatch (Overlap)
 
 ### The Problem
-To decide how many columns a character needs, `st` asks the operating system via a function called `wcwidth()`. Many system tables are outdated and mark modern emojis as 1 column wide. 
+To decide how many columns a character needs, `st` asks the operating system via a function called `wcwidth()`. Symbols such as `⚠`, `✔` and `→` are 1 column wide there, but emoji fonts draw them as squares that need 2 columns.
 
-However, emoji fonts draw these symbols as squares, which actually require 2 columns. Because `st` only reserves 1 column, the next character is drawn directly on top of the right half of the emoji.
+Giving those symbols 2 columns looks better, but programs compute cursor positions with the same `wcwidth()` widths. When `st` disagrees, everything after the symbol is shifted, and programs that redraw only what changed (`agy`, `codex`, `claude`) scramble the screen.
 
 ### The Fix
-We use a custom `st_wcwidth()` function to intercept these lookups. If a character is an emoji, we manually return a width of 2, regardless of what the system says. This ensures `st` reserves enough space.
+`st_wcwidth()` follows `wcwidth()`. A character only grows to 2 columns when the program asks for the emoji version, with a variation selector (U+FE0F), as in `⚠️`.
+
+For symbols that remain 1 column wide, the renderer (`x.c`) prefers a fallback font whose glyph fits in one cell. If there is none, it uses a reduced version of the font.
 
 ## 2. Greedy Fallback Fonts (Incorrect Digits)
 

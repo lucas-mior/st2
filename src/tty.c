@@ -161,6 +161,14 @@ tty_new(char *line, char *cmd, char *out, char **args) {
         }
     }
 
+    if (opt_rawfile) {
+        raw_fd = open(opt_rawfile,
+                      O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0600);
+        if (raw_fd < 0) {
+            error("Error opening %s: %s\n", opt_rawfile, strerror(errno));
+        }
+    }
+
     if (line) {
         if ((cmd_fd = open(line, O_RDWR)) < 0) {
             error("open line '%s' failed: %s\n", line, strerror(errno));
@@ -243,6 +251,11 @@ tty_read(void) {
         exit(EXIT_FAILURE);
     default:
         if (twrite_aborted == 0) {
+            if (raw_fd >= 0 && xwrite(raw_fd, buffer + copied, ret) < 0) {
+                error("Error writing to %s: %s\n",
+                      opt_rawfile, strerror(errno));
+                XCLOSE(&raw_fd);
+            }
             copied += ret;
         }
         written = term_write(buffer, copied, 0);
@@ -472,6 +485,36 @@ main(void) {
         exit(EXIT_SUCCESS);
     }
     wait(NULL);
+
+    {
+        char raw_path[] = "/tmp/st2_test_raw_XXXXXX";
+        char *output = "a\033[3b\xFF\t";
+        char logged[32];
+        int32 status = 0;
+        int32 fd = mkstemp(raw_path);
+
+        ASSERT_GE(fd, 0);
+        if (fork() == 0) {
+            int32 pipefd[2];
+
+            term_allocate();
+            term_reset();
+            if (pipe(pipefd) < 0) {
+                exit(EXIT_FAILURE);
+            }
+            cmd_fd = pipefd[0];
+            raw_fd = open(raw_path, O_WRONLY);
+            write64(pipefd[1], output, 7);
+            tty_read();
+            exit(EXIT_SUCCESS);
+        }
+        wait(&status);
+        ASSERT_EQ(status, 0);
+        ASSERT_EQ(read64(fd, logged, SIZEOF(logged)), 7);
+        ASSERT_EQ(memcmp64(logged, output, 7), 0);
+        XCLOSE(&fd);
+        unlink(raw_path);
+    }
 
     st_pid = fork();
     if (st_pid == 0) {
