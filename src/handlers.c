@@ -360,7 +360,7 @@ static void
 handler_button_release(XEvent *xevent) {
     uint32 button = xevent->xbutton.button;
 
-    if (1 <= button && button <= 11) {
+    if (BETWEEN(button, 1, 11)) {
         buttons &= (uint32)~(1 << (button - 1));
     }
 
