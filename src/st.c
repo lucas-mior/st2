@@ -77,7 +77,7 @@ check_consistent_state(void) {
     ASSERT_BETWEEN(term.i_hist, 0, HISTORY_SIZE - 1);
 
     /* 3. Scrolling and Viewport Logic */
-    ASSERT_BETWEEN_VAR(term.scrolled_up, 0, term.n_hist);
+    ASSERT_BETWEEN(term.scrolled_up, 0, term.n_hist);
 
     ASSERT_GE(term.top_scroll_limit, 0);
     ASSERT_LE_VAR(term.top_scroll_limit, term.bot_scroll_limit);
