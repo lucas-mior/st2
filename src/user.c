@@ -150,10 +150,10 @@ selection_image_cell_rect(int32 *out_x1, int32 *out_y1,
     x2 = selection.ne.x;
     y2 = selection.ne.y;
 
-    if (x1 < 0 || x2 >= term.ncols || x1 > x2) {
+    if (!BETWEEN(x1, 0, x2) || x2 >= term.ncols) {
         return 0;
     }
-    if (y1 < 0 || y2 >= term.nrows || y1 > y2) {
+    if (!BETWEEN(y1, 0, y2) || y2 >= term.nrows) {
         return 0;
     }
 
