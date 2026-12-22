@@ -118,7 +118,7 @@ mouse_report(XEvent *xevent) {
     } else {
         button = (int32)xevent->xbutton.button;
         /* Only buttons 1 through 11 can be encoded */
-        if (button < 1 || button > 11) {
+        if (!BETWEEN(button, 1, 11)) {
             return;
         }
 
