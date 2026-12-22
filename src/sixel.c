@@ -123,6 +123,7 @@ sixel_image_init(SixelImage *sixel_image,
     if (sixel_image->data == NULL) {
         return -1;
     }
+
     memset64(sixel_image->data, 0, size);
 
     sixel_image->palette[0] = (uint32)bg_color;

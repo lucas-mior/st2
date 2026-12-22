@@ -236,7 +236,12 @@ drawboxlines(int32 x, int32 y, int32 w, int32 h, XftColor *fg, uint16 bd) {
 
         if (dl) {
             int32 p = dd ? -s : 0;
-            int32 n = du ? -s : dd ? s : 0;
+            int32 n = 0;
+            if (du) {
+                n = -s;
+            } else if (dd) {
+                n = s;
+            }
             XftDrawRect(xft_draw, fg, x, y + h2 + s, (uint32)(w2 + s + p),
                         (uint32)s);
             XftDrawRect(xft_draw, fg, x, y + h2 - s, (uint32)(w2 + s + n),
@@ -244,7 +249,12 @@ drawboxlines(int32 x, int32 y, int32 w, int32 h, XftColor *fg, uint16 bd) {
         }
         if (du) {
             int32 p = dl ? -s : 0;
-            int32 n = dr ? -s : dl ? s : 0;
+            int32 n = 0;
+            if (dr) {
+                n = -s;
+            } else if (dl) {
+                n = s;
+            }
             XftDrawRect(xft_draw, fg, x + w2 - s, y, (uint32)s,
                         (uint32)(h2 + s + p));
             XftDrawRect(xft_draw, fg, x + w2 + s, y, (uint32)s,
@@ -252,7 +262,12 @@ drawboxlines(int32 x, int32 y, int32 w, int32 h, XftColor *fg, uint16 bd) {
         }
         if (dr) {
             int32 p = du ? -s : 0;
-            int32 n = dd ? -s : du ? s : 0;
+            int32 n = 0;
+            if (dd) {
+                n = -s;
+            } else if (du) {
+                n = s;
+            }
             XftDrawRect(xft_draw, fg, x + w2 - p, y + h2 - s,
                         (uint32)(w - w2 + p),
                         (uint32)s);
@@ -262,7 +277,12 @@ drawboxlines(int32 x, int32 y, int32 w, int32 h, XftColor *fg, uint16 bd) {
         }
         if (dd) {
             int32 p = dr ? -s : 0;
-            int32 n = dl ? -s : dr ? s : 0;
+            int32 n = 0;
+            if (dl) {
+                n = -s;
+            } else if (dr) {
+                n = s;
+            }
             XftDrawRect(xft_draw, fg, x + w2 + s, y + h2 - p, (uint32)s,
                         (uint32)(h - h2 + p));
             XftDrawRect(xft_draw, fg, x + w2 - s, y + h2 - n, (uint32)s,

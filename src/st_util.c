@@ -22,11 +22,13 @@ xwrite(int32 fd, char *s, int64 len) {
         if (r < 0) {
             return r;
         }
+
         left -= r;
         s += r;
     }
 
     return len;
+
 }
 
 static double

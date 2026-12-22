@@ -107,6 +107,7 @@ mouse_report(XEvent *xevent) {
         if (win_mode_is_set(WIN_MODE_MOUSEMOTION) && buttons == 0) {
             return;
         }
+
         /* Set button to lowest-numbered pressed button, or 12 if no
          * buttons are pressed. */
         for (button = 1;
@@ -120,11 +121,13 @@ mouse_report(XEvent *xevent) {
         if (button < 1 || button > 11) {
             return;
         }
+
         if (xevent->type == ButtonRelease) {
             /* WIN_MODE_MOUSEX10: no button release reporting */
             if (win_mode_is_set(WIN_MODE_MOUSEX10)) {
                 return;
             }
+
             /* Don't send release events for the scroll wheel */
             if (button == 4 || button == 5) {
                 return;

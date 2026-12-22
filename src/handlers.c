@@ -374,6 +374,7 @@ handler_button_release(XEvent *xevent) {
     if (mouse_action(xevent, 1)) {
         return;
     }
+
     if (button == Button1) {
         mouse_select(xevent, 1);
         if (!user_clipboard_copy_selection_image(xevent->xbutton.time)) {
@@ -544,6 +545,7 @@ tried_custom_keys:
     if (len == 0) {
         return;
     }
+
     if ((len == 1) && (key_event->state & Mod1Mask)) {
         if (win_mode_is_set(WIN_MODE_8BIT)) {
             if (*buffer < 0177) {

@@ -55,6 +55,7 @@ term_resize_def(int32 new_ncols, int32 new_nrows) {
         term_full_dirt();
         return;
     }
+
     if (new_ncols != term.ncols) {
         if (!selection.alt) {
             selection_remove();
@@ -110,6 +111,7 @@ term_resize_alt(int32 new_ncols, int32 new_nrows) {
         term_full_dirt();
         return;
     }
+
     if (selection.alt) {
         selection_remove();
     }

@@ -72,14 +72,12 @@ check_consistent_state(void) {
         }
     }
 
-    ASSERT_GE(term.n_hist, 0);
-    ASSERT_LE(term.n_hist, HISTORY_SIZE);
+    ASSERT_BETWEEN(term.n_hist, 0, HISTORY_SIZE);
 
     ASSERT_BETWEEN(term.i_hist, 0, HISTORY_SIZE - 1);
 
     /* 3. Scrolling and Viewport Logic */
-    ASSERT_GE(term.scrolled_up, 0);
-    ASSERT_LE_VAR(term.scrolled_up, term.n_hist);
+    ASSERT_BETWEEN_VAR(term.scrolled_up, 0, term.n_hist);
 
     ASSERT_GE(term.top_scroll_limit, 0);
     ASSERT_LE_VAR(term.top_scroll_limit, term.bot_scroll_limit);
@@ -457,6 +455,7 @@ term_scroll_down(int32 top, int32 n) {
     if (n <= 0) {
         return;
     }
+
     n = MIN(n, bot - top + 1);
 
     term_set_dirt(top, bot - n);
@@ -483,6 +482,7 @@ term_scroll_down(int32 top, int32 n) {
         }
     }
     return;
+
 }
 
 static void
@@ -494,6 +494,7 @@ term_scroll_up(int32 top, int32 bot, int32 n, enum ScrollMode mode) {
     if (n <= 0) {
         return;
     }
+
     n = MIN(n, bot - top + 1);
 
     if (savehist) {
@@ -567,6 +568,7 @@ term_scroll_up(int32 top, int32 bot, int32 n, enum ScrollMode mode) {
         }
     }
     return;
+
 }
 
 static void
@@ -742,6 +744,7 @@ term_insert_blank(int32 n) {
     if (n <= 0) {
         return;
     }
+
     dst = MIN(term.cursor.x + n, term.ncols);
     src = term.cursor.x;
     size = term.ncols - dst;
@@ -751,6 +754,7 @@ term_insert_blank(int32 n) {
     }
     term_clear_region(src, term.cursor.y, dst - 1, term.cursor.y, true);
     return;
+
 }
 
 static void

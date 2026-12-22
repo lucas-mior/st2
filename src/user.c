@@ -105,12 +105,14 @@ pixels_to_png_bytes(uint32 *pixels, int32 width, int32 height,
     if (fd < 0) {
         return 0;
     }
+
     close(fd);
 
     im = imlib_create_image_using_copied_data(width, height, (DATA32 *)pixels);
     if (!im) {
         unlink(path);
         return 0;
+
     }
 
     imlib_context_set_image(im);
@@ -330,6 +332,7 @@ user_clipboard_copy_selection_image(Time time) {
         free2(pixels, pixel_bytes);
         return 0;
     }
+
     free2(pixels, pixel_bytes);
 
     user_clipboard_clear();
@@ -342,6 +345,7 @@ user_clipboard_copy_selection_image(Time time) {
     if (XGetSelectionOwner(x_window.display, clipboard) != x_window.win) {
         user_clipboard_clear();
         return 0;
+
     }
 
     return 1;

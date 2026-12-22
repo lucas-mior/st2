@@ -273,10 +273,12 @@ x_open_font_pattern(FcPattern *pattern) {
     if (pattern == NULL) {
         return NULL;
     }
+
     FcPatternDel(pattern, XFT_MAX_GLYPH_MEMORY);
     if (!FcPatternAddInteger(pattern, XFT_MAX_GLYPH_MEMORY,
                              CONF_XFT_FONT_CACHE_SIZE)) {
         return NULL;
+
     }
     return XftFontOpenPattern(x_window.display, pattern);
 }
@@ -1350,11 +1352,13 @@ x_set_icon_title(char *p) {
                                     XUTF8StringStyle, &prop) != Success) {
         return;
     }
+
     XSetWMIconName(x_window.display, x_window.win, &prop);
     XSetTextProperty(x_window.display, x_window.win, &prop,
                      x_window.net_wm_iconname);
     XFree(prop.value);
     return;
+
 }
 
 static void
@@ -1373,11 +1377,13 @@ x_set_title(char *title) {
                                     &text_property) != Success) {
         return;
     }
+
     XSetWMName(x_window.display, x_window.win, &text_property);
     XSetTextProperty(x_window.display, x_window.win,
                      &text_property, x_window.net_wm_name);
     XFree(text_property.value);
     return;
+
 }
 
 static int32
@@ -1479,8 +1485,10 @@ x_set_cursor(int32 cursor) {
     if (!BETWEEN(cursor, 0, 7)) {
         return 1;
     }
+
     term_window.cursor = cursor;
     return 0;
+
 }
 
 static void

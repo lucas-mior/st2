@@ -576,6 +576,7 @@ control_seq_intro_handle(void) {
         if (csi_escape_seq.arg[0] < 0) {
             return;
         }
+
         DEFAULT(csi_escape_seq.arg[0], 1);
         x = MIN(term.cursor.x + csi_escape_seq.arg[0], term.ncols) - 1;
         term_clear_region(term.cursor.x, term.cursor.y, x, term.cursor.y, true);
@@ -959,6 +960,7 @@ string_handle(void) {
                 sixel_parser_deinit(&sixel_st);
                 return;
             }
+
             if (term_mode_is_set(TERM_MODE_SIXEL_SDM)) {
                 cx_pos = 0;
             } else {
@@ -1623,12 +1625,14 @@ check_control_code:
         if (term_mode_is_set(TERM_MODE_UTF8) && IS_CONTROL_C1(u)) {
             return;
         }
+
         term_control_code((uchar)u);
         if (!term.esc) {
             term.last_char = 0;
         }
         return;
     }
+
     if (term.esc & ESC_START) {
         if (term.esc & ESC_CSI) {
             csi_escape_seq.buffer[csi_escape_seq.len] = (char)u;
@@ -1655,6 +1659,7 @@ check_control_code:
             }
             return;
         }
+
         if (term.esc & ESC_UTF8) {
             term_def_utf8((char)u);
         } else if (term.esc & ESC_ALTCHARSET) {
@@ -1664,6 +1669,7 @@ check_control_code:
         } else if (!esc_handle((uchar)u)) {
             return;
         }
+
         term.esc = 0;
         return;
     }
