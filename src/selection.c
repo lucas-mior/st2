@@ -320,7 +320,7 @@ selection_get(void) {
         StGlyph *line = term_line(y);
         int32 line_len = term_line_len(line);
 
-        if (line_len == 0) {
+        if (line_len <= 0) {
             if (used + 2 >= size) {
                 int64 old_size = size;
                 size *= 2;
