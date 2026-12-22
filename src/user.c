@@ -61,7 +61,7 @@ read_file_alloc(char *path, char **out, int32 *out_len) {
     }
 
     size = lseek(fd, 0, SEEK_END);
-    if (size < 0 || size > INT32_MAX - 1) {
+    if (!BETWEEN(size, 0, INT32_MAX - 1)) {
         close(fd);
         return 0;
     }
