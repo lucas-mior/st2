@@ -484,7 +484,7 @@ term_scroll_down(int32 top, int32 n) {
     {
         ImageList *image = term.images;
         while (image) {
-            if (image->y >= top && image->y <= bot) {
+            if (BETWEEN(image->y, top, bot)) {
                 image->y += n;
             }
             image = image->next;
