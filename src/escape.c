@@ -2189,7 +2189,7 @@ main(void) {
 
         string_handle();
 
-        free2(str_escape_seq.buffer, (int64)str_alloc);
+        free2(str_escape_seq.buffer, str_alloc);
         str_escape_seq.buffer = NULL;
     }
 
