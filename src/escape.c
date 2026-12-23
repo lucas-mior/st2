@@ -859,7 +859,7 @@ string_handle(void) {
                 if (dec) {
                     selection_set(dec, CurrentTime);
                     user_clipboard_copy(NULL);
-                    free2(dec, (int64)dec_alloc_len);
+                    free2(dec, dec_alloc_len);
                 } else {
                     error("erresc: invalid base64\n");
                 }
