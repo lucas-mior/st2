@@ -74,7 +74,7 @@ read_file_alloc(char *path, char **out, int32 *out_len) {
     while (used < size) {
         ssize_t n = read(fd, data + used, (size_t)(size - used));
         if (n <= 0) {
-            free2(data, (int64)size + 1);
+            free2(data, size + 1);
             close(fd);
             return 0;
         }
