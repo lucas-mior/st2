@@ -403,6 +403,8 @@ tty_functions_sink(void) {
 
 int
 main(void) {
+    int32 status = 0;
+
     {
         int32 master;
         int32 slave;
@@ -490,7 +492,6 @@ main(void) {
         char raw_path[] = "/tmp/st2_test_raw_XXXXXX";
         char *output = "a\033[3b\xFF\t";
         char logged[32];
-        int32 status = 0;
         int32 fd = mkstemp(raw_path);
 
         ASSERT_GE(fd, 0);

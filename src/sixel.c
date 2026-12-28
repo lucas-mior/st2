@@ -896,21 +896,9 @@ hls2rgb(uint32 hue, uint32 lum, uint32 sat) {
     g = (int32)((g1 + m)*255.0 + 0.5);
     b = (int32)((b1 + m)*255.0 + 0.5);
 
-    if (r < 0) {
-        r = 0;
-    } else if (r > 255) {
-        r = 255;
-    }
-    if (g < 0) {
-        g = 0;
-    } else if (g > 255) {
-        g = 255;
-    }
-    if (b < 0) {
-        b = 0;
-    } else if (b > 255) {
-        b = 255;
-    }
+    r = CLAMP(r, 0, 255);
+    g = CLAMP(g, 0, 255);
+    b = CLAMP(b, 0, 255);
     return SIXEL_RGB(r, g, b);
 }
 

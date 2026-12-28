@@ -376,12 +376,7 @@ user_change_alpha(union Arg *arg) {
     if ((CONF_ALPHA > 0 && arg->f < 0) || (CONF_ALPHA < 1 && arg->f > 0)) {
         CONF_ALPHA += arg->f;
     }
-    if (CONF_ALPHA < 0) {
-        CONF_ALPHA = 0;
-    }
-    if (CONF_ALPHA > 1) {
-        CONF_ALPHA = 1;
-    }
+    CONF_ALPHA = CLAMP(CONF_ALPHA, 0, 1);
 
     x_load_colors();
     redraw();
