@@ -2181,7 +2181,7 @@ main(void) {
         char *title_val = "0;TestWindow";
         int32 str_alloc = 20;
 
-        str_escape_seq.buffer = malloc2((int64)str_alloc);
+        str_escape_seq.buffer = malloc2(str_alloc);
         memcpy64(str_escape_seq.buffer, title_val, 12);
         str_escape_seq.buffer[12] = '\0';
         str_escape_seq.len = 12;

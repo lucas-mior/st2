@@ -70,7 +70,7 @@ read_file_alloc(char *path, char **out, int32 *out_len) {
         return 0;
     }
 
-    data = malloc2((int64)size + 1);
+    data = malloc2(size + 1);
     while (used < size) {
         ssize_t n = read(fd, data + used, (size_t)(size - used));
         if (n <= 0) {
