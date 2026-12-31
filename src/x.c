@@ -873,7 +873,7 @@ x_make_glyph_font_specs(XftGlyphFontSpec *specs, int32 specs_capacity,
     static int32 total_runes_capacity = 0;
     static HbBuffer *buffer = NULL;
 
-    if (!buffer) {
+    if (buffer == NULL) {
         buffer = hb_buffer_create();
     }
 
