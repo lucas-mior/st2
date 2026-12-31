@@ -349,6 +349,7 @@ term_set_tabs(int32 nspaces) {
 static void
 term_reset(void) {
     ImageList *image = term.images;
+
     while (image) {
         ImageList *next = image->next;
         sixel_image_delete(image);

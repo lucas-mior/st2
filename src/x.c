@@ -731,6 +731,7 @@ x_im_open(Display *display) {
         .client_data = NULL,
         .callback = x_ic_destroy,
     };
+
     (void)display;
 
     x_window.ime.xim = XOpenIM(x_window.display, NULL, NULL, NULL);
