@@ -19,6 +19,7 @@ static void
 handler_sigchld(int32 unused) {
     int32 stat;
     pid_t p;
+
     (void)unused;
 
     if ((p = waitpid(st_pid, &stat, WNOHANG)) < 0) {
