@@ -1838,6 +1838,7 @@ term_write(char *buffer, int32 buflen, bool show_ctrl) {
     int32 char_size;
     int32 n;
     int su0 = su;
+
     twrite_aborted = 0;
 
     for (n = 0; n < buflen; n += char_size) {
