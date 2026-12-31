@@ -854,6 +854,8 @@ x_font_fit_cell(XftFont *base, FT_UInt glyph_idx) {
     return fitted->font;
 }
 
+typedef hb_buffer_t HbBuffer;
+
 static int32
 x_make_glyph_font_specs(XftGlyphFontSpec *specs, int32 specs_capacity,
                         StGlyph *glyphs, int32 len, int32 x, int32 y) {
@@ -869,7 +871,7 @@ x_make_glyph_font_specs(XftGlyphFontSpec *specs, int32 specs_capacity,
     static uint32 *text_run = NULL;
     static int32 *char_grid_x = NULL;
     static int32 total_runes_capacity = 0;
-    static hb_buffer_t *buffer = NULL;
+    static HbBuffer *buffer = NULL;
 
     if (!buffer) {
         buffer = hb_buffer_create();
