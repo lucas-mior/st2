@@ -365,6 +365,7 @@ control_seq_intro_handle(void) {
 
     switch (csi_escape_seq.mode[0]) {
     default:
+
     unknown:
         error("erresc: unknown csi ");
         control_seq_intro_dump();
@@ -1259,6 +1260,7 @@ dcs_handle(void) {
 
     switch (csi_escape_seq.mode[0]) {
     default:
+
     unknown:
         error("erresc: unknown csi ");
         control_seq_intro_dump();

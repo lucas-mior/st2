@@ -168,6 +168,7 @@ main(void) {
     ASSERT_EQ(memcmp64(item->prefix, "0000", 4), 0);
     ASSERT_EQ(item->data + 68, "42");
     ASSERT_EQ(strgerm_list_len(&list), 2);
+
     strgerm_list_destroy(&list);
     return 0;
 }
